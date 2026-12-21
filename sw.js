@@ -1,4 +1,4 @@
-const C = 'mk2-v6';
+const C = 'mk2-v10';
 const F = ['./', 'index.html', 'three.min.js', 'THIRD-PARTY-NOTICES.txt', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

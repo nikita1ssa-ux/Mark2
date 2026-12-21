@@ -65,7 +65,6 @@
   <label>Покрытие<select id="mu"><option value="0.45">Укатанный снег</option><option value="0.33">Рыхлый снег</option><option value="0.2">Лёд</option><option value="0.62">Холодный асфальт/наст</option></select></label>
   <label>Угол обзора<input type="range" id="fov" min="60" max="95" step="1" value="74"></label>
   <label>Графика<select id="q"><option value="low">Низкая</option><option value="med">Средняя</option><option value="ultra">Ультра</option><option value="real4x">Максимум</option></select></label>
-  <label>Зеркало заднего вида<select id="mirOpt"><option value="on">Вкл (эконом)</option><option value="off">Выкл (макс FPS)</option></select></label>
   <label>Общая громкость<input type="range" id="vol" min="0" max="1" step="0.1"></label>
   <label>Мотор<input type="range" id="eng" min="0" max="1" step="0.1"></label>
   <label>Турбина и сброс<input type="range" id="turbo" min="0" max="1" step="0.1"></label>
@@ -92,12 +91,13 @@ const touch = matchMedia('(pointer:coarse)').matches;
 
 const opt = {
   ctl:'btn', sens:1, help:.35, box:'a', mu:.45, fov:74,
-  vol:.5, q:'med', mirOpt:'on', eng:.8, turbo:.6, tyre:.7, wind:.4
+  vol:.5, q:'med', eng:.8, turbo:.6, tyre:.7, wind:.4
 };
 try {
   const saved = JSON.parse(localStorage.getItem('mk2opt') || '{}');
   if (saved.q === 'hi') saved.q = 'ultra';
   if (saved.q === 'lo') saved.q = 'low';
+  delete saved.mirOpt;
   Object.assign(opt, saved);
 } catch (_) {}
 let best = 0;
@@ -106,23 +106,24 @@ try { best = +localStorage.getItem('mk2best') || 0; } catch (_) {}
 const FROST = .14; // глубина инея по краям стекла (0..1)
 
 const PRESETS = {
-  low:    { dpr: 1.0, shadows: false, shadowMap: 512,  fogDensity: 0.013, lampLights: 0, beamOpacity: 0.16, beamLength: 26, exposure: 0.96, bloom: 0.00, grain: false, mirrorEvery: 6, mirrorScale: 0.7,  snowStep: 2, snowNearCount: 1200 },
-  med:    { dpr: 1.5, shadows: true,  shadowMap: 1024, fogDensity: 0.011, lampLights: 2, beamOpacity: 0.24, beamLength: 30, exposure: 1.02, bloom: 0.05, grain: false, mirrorEvery: 3, mirrorScale: 1.0,  snowStep: 1, snowNearCount: 2100 },
-  ultra:  { dpr: 2.5, shadows: true,  shadowMap: 2048, fogDensity: 0.009, lampLights: 4, beamOpacity: 0.32, beamLength: 34, exposure: 1.06, bloom: 0.09, grain: true,  mirrorEvery: 2, mirrorScale: 1.35, snowStep: 1, snowNearCount: 3000 },
-  real4x: { dpr: 2.5, shadows: true,  shadowMap: 2048, fogDensity: 0.008, lampLights: 6, beamOpacity: 0.40, beamLength: 40, exposure: 1.12, bloom: 0.14, grain: true,  mirrorEvery: 2, mirrorScale: 1.35, snowStep: 1, snowNearCount: 3200 }
+  low:    { dpr: 1.0, shadows: false, shadowMap: 512,  fogDensity: 0.013, lampLights: 0, beamOpacity: 0.16, beamLength: 26, exposure: 0.96, bloom: 0.00, grain: false, snowStep: 2, snowNearCount: 1200 },
+  med:    { dpr: 1.5, shadows: true,  shadowMap: 1024, fogDensity: 0.011, lampLights: 2, beamOpacity: 0.24, beamLength: 30, exposure: 1.02, bloom: 0.05, grain: false, snowStep: 1, snowNearCount: 2100 },
+  ultra:  { dpr: 2.5, shadows: true,  shadowMap: 2048, fogDensity: 0.009, lampLights: 4, beamOpacity: 0.32, beamLength: 34, exposure: 1.06, bloom: 0.09, grain: true, snowStep: 1, snowNearCount: 3000 },
+  real4x: { dpr: 2.5, shadows: true,  shadowMap: 2048, fogDensity: 0.008, lampLights: 6, beamOpacity: 0.40, beamLength: 40, exposure: 1.12, bloom: 0.14, grain: true, snowStep: 1, snowNearCount: 3200 }
 };
 
 const ren = new THREE.WebGLRenderer({ canvas: $('w'), antialias: true, powerPreference: 'high-performance' });
 ren.toneMapping = THREE.ACESFilmicToneMapping;
 ren.toneMappingExposure = 1.12;
 ren.outputEncoding = THREE.sRGBEncoding;
+ren.physicallyCorrectLights = true;
 ren.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const sc = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(opt.fov, 1, .05, 680);
 const NIGHT = 0x080d16;
 sc.background = new THREE.Color(NIGHT);
-sc.fog = new THREE.FogExp2(0x0c1320, 0.009);
+sc.fog = new THREE.FogExp2(0x101a28, 0.009);
 
 // Окружение для отражений: небо и тёплые пятна фонарей (PMREM из простой сцены)
 const envScene = new THREE.Scene();
@@ -151,28 +152,45 @@ moon.position.set(-45, 55, -30);
 moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048);
 Object.assign(moon.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45 });
-moon.shadow.bias = -0.0012;
+moon.shadow.camera.near = 0.1;
+moon.shadow.camera.far = 180;
+moon.shadow.camera.updateProjectionMatrix();
+moon.shadow.bias = -0.00025;
+moon.shadow.normalBias = 0.035;
+moon.shadow.radius = 3;
 sc.add(moon, moon.target);
 
 const cv = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return e; };
 
-const skyCanvas = cv(32, 256);
+const skyCanvas = cv(512, 256);
 const skyCtx = skyCanvas.getContext('2d');
 const skyGrad = skyCtx.createLinearGradient(0, 0, 0, 256);
-skyGrad.addColorStop(0.00, '#03060c');
-skyGrad.addColorStop(0.32, '#080e1a');
-skyGrad.addColorStop(0.47, '#1a2a43');
-skyGrad.addColorStop(0.54, '#493124');
-skyGrad.addColorStop(0.62, '#161923');
-skyGrad.addColorStop(1.00, '#05080e');
+skyGrad.addColorStop(0.00, '#02040a');
+skyGrad.addColorStop(0.28, '#07101d');
+skyGrad.addColorStop(0.48, '#1c2d44');
+skyGrad.addColorStop(0.55, '#5a4938');
+skyGrad.addColorStop(0.62, '#1a202a');
+skyGrad.addColorStop(1.00, '#07090e');
 skyCtx.fillStyle = skyGrad;
-skyCtx.fillRect(0, 0, 32, 256);
-for (let i = 0; i < 180; i++) {
-  const y = 5 + ((i * 73) % 118);
-  const x = 2 + ((i * 29) % 28);
-  const a = .35 + ((i * 17) % 60) / 100;
-  skyCtx.fillStyle = `rgba(210,224,255,${a})`;
-  skyCtx.fillRect(x, y, i % 13 === 0 ? 1.4 : .7, i % 13 === 0 ? 1.4 : .7);
+skyCtx.fillRect(0, 0, 512, 256);
+for (let i = 0; i < 760; i++) {
+  const y = 5 + ((i * 83) % 132);
+  const x = ((i * 137) % 512);
+  const a = .18 + ((i * 31) % 70) / 100;
+  const r = i % 17 === 0 ? 1.15 : (i % 11 === 0 ? .75 : .38);
+  skyCtx.fillStyle = `rgba(218,230,255,${a})`;
+  skyCtx.beginPath(); skyCtx.arc(x, y, r, 0, Math.PI * 2); skyCtx.fill();
+}
+for (let i = 0; i < 9; i++) {
+  const cy = 146 + i * 4;
+  const cloud = skyCtx.createLinearGradient(0, cy - 18, 0, cy + 22);
+  cloud.addColorStop(0, 'rgba(88,105,129,0)');
+  cloud.addColorStop(.5, `rgba(95,112,136,${.10 + (i % 3) * .035})`);
+  cloud.addColorStop(1, 'rgba(55,67,84,0)');
+  skyCtx.fillStyle = cloud;
+  skyCtx.beginPath();
+  skyCtx.ellipse((i * 73) % 512, cy, 82 + i * 7, 11 + (i % 3) * 4, -.08, 0, Math.PI * 2);
+  skyCtx.fill();
 }
 const skyDome = new THREE.Mesh(
   new THREE.SphereGeometry(590, 32, 20),
@@ -231,7 +249,12 @@ const yawAt = i => {
 function snowTex(ruts, rx, ry) {
   const S = 1024;
   const e = cv(S, S), q = e.getContext('2d');
-  q.fillStyle = '#8b99ad'; q.fillRect(0, 0, S, S);
+  const base = q.createLinearGradient(0, 0, S, S);
+  base.addColorStop(0, '#8291a4');
+  base.addColorStop(.38, '#9ba9bb');
+  base.addColorStop(.72, '#78899d');
+  base.addColorStop(1, '#a5b2c2');
+  q.fillStyle = base; q.fillRect(0, 0, S, S);
   const spot = (X, Y, R, c) => {
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
       const gr = q.createRadialGradient(X + ox, Y + oy, 0, X + ox, Y + oy, R);
@@ -239,7 +262,10 @@ function snowTex(ruts, rx, ry) {
       q.fillStyle = gr; q.fillRect(X + ox - R, Y + oy - R, R * 2, R * 2);
     }
   };
-  for (let i = 0; i < 650; i++) spot(Math.random() * S, Math.random() * S, 8 + Math.random() ** 2.5 * 96, Math.random() < .5 ? '#c4d1e326' : '#3a465922');
+  for (let i = 0; i < 900; i++) {
+    const c = i % 5 === 0 ? '#dce7f328' : (i % 4 === 0 ? '#3443551c' : '#c1ccda20');
+    spot(Math.random() * S, Math.random() * S, 5 + Math.random() ** 2.2 * 110, c);
+  }
   if (ruts) {
     for (const u of [216, 368, 656, 808]) {
       for (let y = 0; y < S; y += 8) {
@@ -249,9 +275,20 @@ function snowTex(ruts, rx, ry) {
       }
     }
   }
-  for (let i = 0; i < 9500; i++) {
-    q.fillStyle = Math.random() < .58 ? '#dbe6f552' : '#404d6140';
-    q.fillRect(Math.random() * S, Math.random() * S, 1.2, 1.2);
+  for (let i = 0; i < 18000; i++) {
+    const bright = Math.random();
+    q.fillStyle = bright > .72 ? '#eef5ff55' : (bright > .34 ? '#d9e3ef38' : '#40506332');
+    const size = .8 + Math.random() * 1.8;
+    q.fillRect(Math.random() * S, Math.random() * S, size, size);
+  }
+  for (let i = 0; i < 160; i++) {
+    const x = Math.random() * S, y = Math.random() * S;
+    q.strokeStyle = i % 3 === 0 ? 'rgba(225,235,246,.12)' : 'rgba(62,76,92,.10)';
+    q.lineWidth = 1 + Math.random() * 2.2;
+    q.beginPath();
+    q.moveTo(x, y);
+    q.bezierCurveTo(x + 8, y - 8, x + 28, y + 10, x + 42 + Math.random() * 24, y - 3);
+    q.stroke();
   }
   const t = new THREE.CanvasTexture(e);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -289,8 +326,8 @@ function strip(o1, y1, o2, y2, color, isRoad) {
   g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({
     color, map: isRoad ? roadT : bankT, bumpMap: isRoad ? roadT : bankT,
-    bumpScale: isRoad ? .05 : .12,
-    roughness: isRoad ? .42 : .88, metalness: 0,
+      bumpScale: isRoad ? .075 : .16,
+      roughness: isRoad ? .48 : .92, metalness: isRoad ? .035 : 0,
     envMap, envMapIntensity: isRoad ? .7 : .2,
     side: THREE.DoubleSide
   });
@@ -424,15 +461,52 @@ const lampL = [0, 1, 2, 3, 4, 5].map(() => { const l = new THREE.PointLight(0xff
 const MAX_SNOW = 3200;
 const sn = new Float32Array(MAX_SNOW * 3);
 const sPhase = new Float32Array(MAX_SNOW);
+const sFall = new Float32Array(MAX_SNOW);
+const sSize = new Float32Array(MAX_SNOW);
+const sDrift = new Float32Array(MAX_SNOW);
 for (let i = 0; i < MAX_SNOW; i++) {
-  sn[i * 3] = Math.random() * 70 - 35;
-  sn[i * 3 + 1] = Math.random() * 17;
-  sn[i * 3 + 2] = Math.random() * 70 - 35;
+  sn[i * 3] = Math.random() * 90 - 45;
+  sn[i * 3 + 1] = Math.random() * 26;
+  sn[i * 3 + 2] = Math.random() * 90 - 45;
   sPhase[i] = Math.random() * Math.PI * 2;
+  sFall[i] = 2.4 + Math.random() * 3.2;
+  sSize[i] = .018 + Math.random() * .055;
+  sDrift[i] = (Math.random() - .5) * 1.1;
 }
 const sg = new THREE.BufferGeometry();
 sg.setAttribute('position', new THREE.BufferAttribute(sn, 3));
-const snow = new THREE.Points(sg, new THREE.PointsMaterial({ map: glowT, color: 0xe6effa, size: .16, transparent: true, opacity: 0.72, depthWrite: false }));
+sg.setAttribute('aSize', new THREE.BufferAttribute(sSize, 1));
+const snowMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: {
+    uColor: { value: new THREE.Color(0xdce8f8) },
+    uOpacity: { value: .58 },
+    uViewportHeight: { value: 1 },
+    uTanHalfFov: { value: Math.tan(opt.fov * Math.PI / 360) }
+  },
+  vertexShader: `
+    attribute float aSize;
+    uniform float uViewportHeight;
+    uniform float uTanHalfFov;
+    void main() {
+      vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * viewPosition;
+      gl_PointSize = clamp(aSize * uViewportHeight / (2.0 * uTanHalfFov * max(-viewPosition.z, 0.5)), 1.0, 10.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    void main() {
+      vec2 p = (gl_PointCoord - 0.5) * vec2(1.0, 1.35);
+      float edge = 1.0 - smoothstep(0.20, 0.50, length(p));
+      float core = 1.0 - smoothstep(0.0, 0.18, length(p));
+      gl_FragColor = vec4(uColor, (edge * 0.62 + core * 0.38) * uOpacity);
+    }
+  `
+});
+const snow = new THREE.Points(sg, snowMat);
 snow.frustumCulled = false; sc.add(snow);
 
 const marks = [], mg = new THREE.PlaneGeometry(.3, 1.15).rotateX(-Math.PI / 2), mm = new THREE.MeshBasicMaterial({ color: 0x435166, transparent: true, opacity: 0.78, depthWrite: false });
@@ -457,7 +531,7 @@ for (let i = 20, prev = -99; i < N - 10; i++) {
   }
 }
 
-// Салон без рук: спорт-руль, колонка, подрулевые, приборка и конусы фар
+// Кабина, передняя часть кузова и приборная панель
 sc.add(cam);
 const car = new THREE.Group(); cam.add(car);
 const sm = (c, ro = .75, me = 0.08) => new THREE.MeshStandardMaterial({
@@ -478,7 +552,27 @@ const alloy = sm(0x8e99a8, .3, .85), soft = sm(0x22252b, .58, .1);
 add(box(1.78, .26, .34), plast, -.35, -.46, -.85);
 add(box(1.78, .44, .14), plast, -.35, -.70, -.82);
 add(box(0.56, .08, .24), plast, 0, -.22, -.72);
-add(ball(1), paint, -.35, -.66, -1.75).scale.set(.85, .22, 1.05);
+const hood = add(box(1.72, .12, 1.18), paint, -.35, -.78, -1.82);
+hood.rotation.x = -.035;
+for (const x of [-.98, .28]) {
+  add(box(.018, .014, .82), sm(0x343b44, .62, .32), x, -.712, -1.86);
+}
+bar([-1.02, .38, -1.18], [-.86, -.24, -.92], .038, soft);
+bar([.72, .38, -1.18], [.60, -.24, -.92], .038, soft);
+bar([-1.02, .38, -1.18], [.72, .38, -1.18], .028, plast);
+
+const vents = sm(0x66717d, .42, .62);
+for (const x of [-.83, -.57, .33]) {
+  add(box(.19, .035, .018), soft, x, -.56, -.655);
+  for (let i = 0; i < 4; i++) add(box(.012, .022, .012), vents, x - .065 + i * .043, -.56, -.641);
+}
+add(box(.37, .23, .045), plast, .48, -.64, -.71);
+add(box(.29, .085, .012), sm(0x07151d, .26, .28), .48, -.585, -.682);
+add(box(.29, .012, .014), vents, .48, -.525, -.675);
+for (const x of [.37, .48, .59]) {
+  add(new THREE.CylinderGeometry(.025, .025, .018, 16), alloy, x, -.72, -.677);
+  add(new THREE.SphereGeometry(.009, 10, 8), sm(0xffa64d, .35, .08), x, -.72, -.663);
+}
 
 const col = new THREE.Group(); col.position.set(0, -.36, -.55); col.rotation.x = -.3; car.add(col);
 add(new THREE.CylinderGeometry(.045, .052, .22, 14).rotateX(Math.PI / 2), plast, 0, 0, .06, col);
@@ -492,16 +586,22 @@ add(ball(1), soft, 0, -.008, 0, wheel).scale.set(.078, .058, .032);
 for (const [ex, ey] of [[-.187, .025], [.187, .025], [-.12, -.145], [.12, -.145]]) bar([ex * .32, ey * .22, 0], [ex, ey, 0], .018, alloy, wheel);
 
 const ic = cv(512, 220), ig = ic.getContext('2d'), it = new THREE.CanvasTexture(ic);
-const panel = add(new THREE.PlaneGeometry(.3, .129), new THREE.MeshBasicMaterial({ map: it, fog: false, transparent: true }), 0, -.305, -.66);
-panel.scale.setScalar(1.03);
+it.encoding = THREE.sRGBEncoding;
+const panel = add(new THREE.PlaneGeometry(.54, .232), new THREE.MeshBasicMaterial({ map: it, fog: false }), 0, -.16, -.66);
 
-const hl = new THREE.SpotLight(0xffe4b5, 2.05, 130, .58, .78, 1.1);
-hl.position.set(-.35, -.5, -1.8); hl.target.position.set(-.35, -1.65, -22);
-cam.add(hl, hl.target);
 const cab = new THREE.PointLight(0xffaa66, .55, 1.9, 1);
 cab.position.set(-.12, .12, -.32); car.add(cab);
 
 const beamGroup = new THREE.Group();
+const headlights = [];
+for (const side of [-1, 1]) {
+  const light = new THREE.SpotLight(0xffe6c6, 1.15, 110, .47, .72, 2);
+  light.position.set(side * .48, -.51, -1.72);
+  light.target.position.set(side * .62, -1.35, -25);
+  light.castShadow = false;
+  beamGroup.add(light, light.target);
+  headlights.push(light);
+}
 const beamMat = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
@@ -542,14 +642,6 @@ function makeBeam(px, py, pz, yaw, pitch, len = 38) {
 makeBeam(-0.92, -0.58, -2.05, 0.04, 0.045, 38);
 makeBeam(0.22, -0.58, -2.05, -0.04, 0.045, 38);
 cam.add(beamGroup);
-
-const rt = new THREE.WebGLRenderTarget(320, 96);
-rt.texture.repeat.x = -1; rt.texture.offset.x = 1;
-const mcam = new THREE.PerspectiveCamera(32, 3.2, .5, 220); sc.add(mcam);
-const mir = new THREE.Group(); cam.add(mir);
-mir.add(new THREE.Mesh(new THREE.PlaneGeometry(.216, .074), new THREE.MeshBasicMaterial({ color: 0x050505, fog: false })));
-const glass = new THREE.Mesh(new THREE.PlaneGeometry(.204, .064), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false }));
-glass.position.z = .002; mir.add(glass);
 
 // Состояние физики и сугробов
 let x, z, hd, vx, vy, r, steer = 0, gear = 1, rpm = 900, score = 0, combo = 0, comboT = 0, lap = 0, lapT = 0, bestLap = 0, prog = 0, near = 0, drift = 0, spin = 0, shiftT = 0, paused = true, shake = 0;
@@ -628,7 +720,6 @@ function ui() {
   show('L', t && opt.ctl == 'btn'); show('R', t && opt.ctl == 'btn');
   show('S', t && opt.ctl == 'slide');
   show('U', t && opt.box == 'm'); show('D', t && opt.box == 'm');
-  mir.visible = opt.mirOpt == 'on';
 }
 function menu(v) {
   paused = v; $('M').style.display = v ? 'flex' : 'none';
@@ -638,15 +729,25 @@ function menu(v) {
 for (const k in opt) {
   const e = $(k); if (!e) continue;
   e.value = opt[k];
-  e.onchange = e.oninput = () => {
+  const updateOpt = persist => {
     opt[k] = isNaN(+e.value) ? e.value : +e.value;
-    try { localStorage.setItem('mk2opt', JSON.stringify(opt)); } catch (_) {}
+    if (persist) {
+      try { localStorage.setItem('mk2opt', JSON.stringify(opt)); } catch (_) {}
+    }
     if (k == 'vol' && au && !paused) gain.gain.value = opt.vol * .6;
     if (k == 'ctl' && opt.ctl == 'tilt' && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
       DeviceOrientationEvent.requestPermission().catch(() => {});
     }
-    ui(); size();
+    if (k == 'q') size();
+    else if (k == 'fov') {
+      cam.fov = opt.fov;
+      cam.updateProjectionMatrix();
+      frame();
+    }
+    if (k == 'ctl' || k == 'box') ui();
   };
+  e.onchange = () => updateOpt(true);
+  if (e.type == 'range') e.oninput = () => updateOpt(false);
 }
 $('resetRec').onclick = () => { best = 0; bestLap = 0; try { localStorage.removeItem('mk2best'); } catch (_) {} };
 
@@ -895,20 +996,15 @@ function size() {
   ren.shadowMap.enabled = moon.castShadow = preset.shadows;
   moon.shadow.mapSize.set(preset.shadowMap, preset.shadowMap);
   if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; }
-  // Тени от фар только на средних и высоких пресетах с 4+ фонарями
-  hl.castShadow = preset.shadows && preset.lampLights >= 4;
-  hl.shadow.mapSize.set(1024, 1024);
-  hl.shadow.bias = -0.0005;
-  if (hl.shadow.map) { hl.shadow.map.dispose(); hl.shadow.map = null; }
   sc.fog.density = preset.fogDensity;
   beamMat.uniforms.uOpacity.value = preset.beamOpacity;
   beamGroup.scale.z = preset.beamLength / 38;
   sg.setDrawRange(0, preset.snowNearCount);
-  const rw = Math.round(320 * preset.mirrorScale), rh = Math.round(96 * preset.mirrorScale);
-  if (rt.width !== rw || rt.height !== rh) rt.setSize(rw, rh);
   ren.setPixelRatio(Math.min(devicePixelRatio, preset.dpr));
   ren.setSize(VW, VH, false);
   cam.aspect = VW / VH; cam.fov = opt.fov; cam.updateProjectionMatrix();
+  snowMat.uniforms.uViewportHeight.value = VH * ren.getPixelRatio();
+  snowMat.uniforms.uTanHalfFov.value = Math.tan(cam.fov * Math.PI / 360);
   frame();
 }
 addEventListener('resize', size); size();
@@ -935,7 +1031,7 @@ function dial(X, Y, R, v, max, label) {
 }
 
 const drops = [];
-let pop = '', popT = 0, prevScore = 0, tick = 0;
+let pop = '', popT = 0, prevScore = 0;
 const gc = cv(160, 160), gq = gc.getContext('2d');
 for (let i = 0; i < 4000; i++) { gq.fillStyle = Math.random() < .5 ? '#ffffff08' : '#00000014'; gq.fillRect(Math.random() * 160, Math.random() * 160, 1, 1); }
 const grain = g.createPattern(gc, 'repeat');
@@ -952,17 +1048,37 @@ function cockpit() {
   });
 
   ig.clearRect(0, 0, 512, 220);
+  const face = ig.createLinearGradient(0, 0, 0, 220);
+  face.addColorStop(0, '#202a34');
+  face.addColorStop(.55, '#10171e');
+  face.addColorStop(1, '#080d12');
+  ig.fillStyle = face; ig.fillRect(0, 0, 512, 220);
+  ig.strokeStyle = '#7b8b9b'; ig.lineWidth = 3; ig.strokeRect(2, 2, 508, 216);
+  ig.strokeStyle = '#394653'; ig.lineWidth = 1; ig.strokeRect(8, 8, 496, 204);
+  ig.fillStyle = '#b2c4d2'; ig.textAlign = 'left'; ig.font = '600 11px system-ui';
+  ig.fillText('MARK II  /  WINTER GT', 18, 22);
+  ig.fillStyle = '#26323c'; ig.fillRect(18, 29, 476, 1);
   dial(176, 110, 78, sp, 240, 'км/ч');
   dial(336, 110, 78, rpm, 8000, 'x1000');
   dial(48, 135, 40, turboBar * 1.4, 1.4, 'BAR');
   dial(464, 135, 40, tireHeat, 1, 'TEMP');
+  ig.fillStyle = '#071016'; ig.fillRect(146, 132, 60, 18); ig.fillRect(306, 132, 60, 18);
+  ig.fillStyle = '#8ce4ff'; ig.textAlign = 'center'; ig.font = '700 17px monospace';
+  ig.fillText(String(Math.round(sp)).padStart(3, '0'), 176, 146);
+  ig.fillText((rpm / 1000).toFixed(1), 336, 146);
+  ig.fillStyle = '#b4c7d4'; ig.font = '600 9px system-ui';
+  ig.fillText('BOOST', 48, 190); ig.fillText('ШИНЫ', 464, 190);
+  ig.fillStyle = '#071016'; ig.fillRect(218, 183, 76, 24);
+  ig.strokeStyle = '#536472'; ig.lineWidth = 1; ig.strokeRect(218, 183, 76, 24);
+  ig.fillStyle = '#f2a85c'; ig.font = '700 13px monospace';
+  ig.fillText(`GEAR ${vx < -.5 ? 'R' : gear}`, 256, 200);
   it.needsUpdate = true;
 
   wheel.rotation.z = steer * 3.5;
   cab.intensity = 0.45 + (rpm / 7500) * 0.25 + (key.KeyS || key.ArrowDown || btn.B ? 0.22 : 0);
 
   if (!paused && drops.length < 100 && Math.random() < .3) drops.push([Math.random(), Math.random() * .62, 1 + Math.random() * 2.5]);
-  if (wipe || wa > .02) {
+  if (wipe) {
     wt += .055; const prev = wa; wa = (1 - Math.cos(wt)) / 2;
     const px = VW * .3, py = VH * .68, L = Math.min(VH * .52, VW * 1.1);
     const ang = -3 + wa * 2.3, lo = -3 + Math.min(prev, wa) * 2.3 - .08, hi = -3 + Math.max(prev, wa) * 2.3 + .08;
@@ -972,7 +1088,9 @@ function cockpit() {
     }
     g.strokeStyle = '#050505'; g.lineWidth = 7;
     g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(ang) * L, py + Math.sin(ang) * L); g.stroke();
-  }
+  } else if (wa > .02) {
+    wa *= .86;
+  } else wa = 0;
   for (const [a, b, R] of drops) { circ(a * VW, b * VH, R, '#c8d4e622'); circ(a * VW - R * .3, b * VH - R * .3, R * .35, '#ffe8c877'); }
 
   if (preset.bloom > 0) {
@@ -1020,15 +1138,6 @@ function cockpit() {
   txt(`км/ч · ${vx < -.5 ? 'R' : gear} · ${(turboBar * 1.2).toFixed(1)} bar`, VW - 14, port ? 134 : 110, 12, '#ffffffbb', 'right');
 
   const now = performance.now();
-  const off = port ? .11 : .06, fy = port ? .25 : .18;
-  mir.position.set(0, .6 * Math.tan(cam.fov * Math.PI / 360) * (1 - 2 * (fy + off)), -.6);
-  if (opt.mirOpt == 'on' && !paused && ++tick % preset.mirrorEvery === 0) {
-    const s = Math.sin(hd), c = Math.cos(hd), au2 = ren.shadowMap.autoUpdate;
-    mcam.position.set(x - s * 1.5, 1.6, z - c * 1.5); mcam.lookAt(x - s * 20, .8, z - c * 20);
-    car.visible = mir.visible = false; beamGroup.visible = false; ren.shadowMap.autoUpdate = false;
-    ren.setRenderTarget(rt); ren.render(sc, mcam); ren.setRenderTarget(null);
-    ren.shadowMap.autoUpdate = au2; car.visible = mir.visible = true; beamGroup.visible = true;
-  }
   for (const q of zones) {
     const ready = now > q.t; q.m.visible = ready;
     if (ready && !paused && drift > .22 && Math.hypot(q.m.position.x - x, q.m.position.z - z) < 3.8) {
@@ -1072,6 +1181,9 @@ function loop(t) {
   horizonGroup.position.set(x, 0, z);
   beamGroup.rotation.y = steer * 0.16;
   beamMat.uniforms.uOpacity.value = preset.beamOpacity * (0.9 + 0.1 * Math.sin(t * 0.012));
+  for (const light of headlights) light.intensity = 1.05 + preset.exposure * .12;
+  snowMat.uniforms.uViewportHeight.value = VH * ren.getPixelRatio();
+  snowMat.uniforms.uTanHalfFov.value = Math.tan(cam.fov * Math.PI / 360);
 
   moon.position.set(x - 45, 55, z - 30); moon.target.position.set(x, 0, z);
   for (let j2 = 0; j2 < 1200; j2 += 3) if (pp[j2 + 1] > -1) { pv[j2 + 1] -= 4.8 * dt; for (let a = 0; a < 3; a++) pp[j2 + a] += pv[j2 + a] * dt; }
@@ -1085,13 +1197,14 @@ function loop(t) {
     const limit = preset.snowNearCount;
     for (let i = 0; i < limit; i++) {
       const idx = i * 3;
-      sn[idx] += windX + Math.sin(t * 0.002 + sPhase[i]) * 0.6 * stepDt;
-      sn[idx + 1] -= stepDt * (2.1 + (i % 3) * 0.45);
-      sn[idx + 2] += windZ;
-      if (sn[idx + 1] < 0) {
-        sn[idx] = (Math.random() - 0.5) * 70;
-        sn[idx + 1] = 15 + Math.random() * 2;
-        sn[idx + 2] = (Math.random() - 0.5) * 70;
+      const gust = Math.sin(t * 0.00055 + sPhase[i]) * .55;
+      sn[idx] += (windX + sDrift[i] + gust) * stepDt;
+      sn[idx + 1] -= sFall[i] * stepDt;
+      sn[idx + 2] += (windZ + Math.cos(t * 0.0004 + sPhase[i]) * .28) * stepDt;
+      if (sn[idx + 1] < -0.5) {
+        sn[idx] = (Math.random() - 0.5) * 90;
+        sn[idx + 1] = 22 + Math.random() * 8;
+        sn[idx + 2] = (Math.random() - 0.5) * 90;
       }
     }
     sg.attributes.position.needsUpdate = true;
