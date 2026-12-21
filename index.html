@@ -74,7 +74,7 @@
   </div>
 </div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
 addEventListener('error', e => {
   const d = document.createElement('div');
@@ -89,7 +89,7 @@ const touch = matchMedia('(pointer:coarse)').matches;
 
 const opt = {
   ctl:'btn', sens:1, help:.35, box:'a', mu:.45, fov:74,
-  vol:.5, q:'real4x', mirOpt:'on', eng:.8, turbo:.6, tyre:.7, wind:.4
+  vol:.5, q: touch ? 'med' : 'real4x', mirOpt:'on', eng:.8, turbo:.6, tyre:.7, wind:.4
 };
 try {
   const saved = JSON.parse(localStorage.getItem('mk2opt') || '{}');
@@ -99,6 +99,8 @@ try {
 } catch (_) {}
 let best = 0;
 try { best = +localStorage.getItem('mk2best') || 0; } catch (_) {}
+
+const FROST = .14; // глубина инея по краям стекла (0..1)
 
 const PRESETS = {
   low:    { dpr: 1.0, shadows: false, shadowMap: 512,  fogDensity: 0.013, lampLights: 0, beamOpacity: 0.16, beamLength: 26, exposure: 0.96, bloom: 0.00, grain: false, mirrorEvery: 6, mirrorScale: 0.7,  snowStep: 2, snowNearCount: 1200 },
@@ -117,6 +119,25 @@ const cam = new THREE.PerspectiveCamera(opt.fov, 1, .05, 680);
 const NIGHT = 0x080d16;
 sc.background = new THREE.Color(NIGHT);
 sc.fog = new THREE.FogExp2(0x0c1320, 0.009);
+
+// Окружение для отражений: небо и тёплые пятна фонарей (PMREM из простой сцены)
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x0b1220);
+envScene.add(new THREE.Mesh(
+  new THREE.SphereGeometry(50, 32, 16),
+  new THREE.MeshBasicMaterial({ color: 0x2a3a55, side: THREE.BackSide })
+));
+for (let k = 0; k < 6; k++) {
+  const a = k / 6 * Math.PI * 2;
+  const spot = new THREE.Mesh(
+    new THREE.SphereGeometry(2.5, 12, 8),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb36b).multiplyScalar(3) })
+  );
+  spot.position.set(Math.cos(a) * 30, 14, Math.sin(a) * 30);
+  envScene.add(spot);
+}
+const pmrem = new THREE.PMREMGenerator(ren);
+const envMap = pmrem.fromScene(envScene, 0.03).texture;
 
 const hemi = new THREE.HemisphereLight(0x5d7bb0, 0x2a1f18, 0.34);
 sc.add(hemi);
@@ -169,8 +190,10 @@ for (let i = 0; i < 36; i++) {
 }
 sc.add(horizonGroup);
 
-const mat = c => new THREE.MeshPhongMaterial({ color: c, side: THREE.DoubleSide, shininess: 4, specular: 0x141a24 });
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(2200, 2200), mat(0x7c8a9e));
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({
+  color: c, roughness: .8, metalness: .05, envMap, envMapIntensity: .3, side: THREE.DoubleSide, ...o
+});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2200, 2200), mat(0x9aa8bc, { roughness: .9 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -.05;
 ground.receiveShadow = true;
@@ -226,6 +249,13 @@ function snowTex(ruts, rx, ry) {
   return t;
 }
 const roadT = snowTex(true, 1, 1), bankT = snowTex(false, 2, 1);
+// Земля: отдельная копия текстуры с мелким повтором, чтобы не было размытого пятна вдали
+const groundT = bankT.clone();
+groundT.repeat.set(90, 90);
+groundT.needsUpdate = true;
+ground.material.map = groundT;
+ground.material.needsUpdate = true;
+
 const hash = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return q - Math.floor(q); };
 
 function strip(o1, y1, o2, y2, color, isRoad) {
@@ -246,18 +276,18 @@ function strip(o1, y1, o2, y2, color, isRoad) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(ix);
   g.computeVertexNormals();
-  const m = new THREE.MeshPhongMaterial({
+  const m = new THREE.MeshStandardMaterial({
     color, map: isRoad ? roadT : bankT, bumpMap: isRoad ? roadT : bankT,
-    bumpScale: isRoad ? .07 : .14, shininess: isRoad ? 30 : 12,
-    specular: new THREE.Color(isRoad ? 0x2f3a4a : 0x1a212c), side: THREE.DoubleSide
+    bumpScale: isRoad ? .05 : .12,
+    roughness: isRoad ? .42 : .88, metalness: 0,
+    envMap, envMapIntensity: isRoad ? .7 : .2,
+    side: THREE.DoubleSide
   });
   const me = new THREE.Mesh(g, m);
   me.receiveShadow = true;
   sc.add(me);
 }
 strip(-W, 0, W, 0, 0xb8c5d6, true);
-ground.material.map = ground.material.bumpMap = bankT;
-ground.material.bumpScale = .12;
 for (const s of [-1, 1]) {
   strip(s * W, 0, s * (W + 1), 1, 0xaab8ca, false);
   strip(s * (W + 1), 1, s * (W + 2.6), 0, 0x8e9db2, false);
@@ -289,10 +319,10 @@ for (let i = 0; i < N; i += 2) for (const s of [-1, 1]) {
   if (P.every(p => (p.x - tx) ** 2 + (p.z - tz) ** 2 > 170)) near2.push([tx, 0, tz, .82 + Math.random() * .95]);
 }
 
-// Объёмные многоярусные ели для ближней зоны + чёткие кроны для дали
-const trunkMat = new THREE.MeshPhongMaterial({ color: 0x261a12, shininess: 2 });
-const foliageMat = new THREE.MeshPhongMaterial({ color: 0x112218, emissive: 0x050c08, shininess: 4, specular: 0x18261e, flatShading: true });
-const treeSnowMat = new THREE.MeshPhongMaterial({ color: 0x9eb0c6, emissive: 0x0a1018, shininess: 6, specular: 0x263242, flatShading: true });
+// Объёмные многоярусные ели для ближней зоны
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: .9, metalness: 0, envMap, envMapIntensity: .1 });
+const foliageMat = new THREE.MeshStandardMaterial({ color: 0x112218, roughness: .85, metalness: 0, emissive: 0x050c08, envMap, envMapIntensity: .15, flatShading: true });
+const treeSnowMat = new THREE.MeshStandardMaterial({ color: 0x9eb0c6, roughness: .6, metalness: 0, emissive: 0x0a1018, envMap, envMapIntensity: .35, flatShading: true });
 inst(new THREE.CylinderGeometry(0.14, 0.28, 3.2, 6).translate(0, 1.6, 0), trunkMat, near2, true);
 for (let tier = 0; tier < 4; tier++) {
   const y = 2.5 + tier * 1.45;
@@ -341,9 +371,9 @@ function makeFirTexture(snowBias) {
   tex.anisotropy = 16;
   return tex;
 }
-const firMat = new THREE.MeshPhongMaterial({
+const firMat = new THREE.MeshStandardMaterial({
   map: makeFirTexture(0.62), alphaTest: 0.34, side: THREE.DoubleSide,
-  shininess: 3, specular: 0x101720, emissive: 0x05090e
+  roughness: .85, metalness: 0, emissive: 0x05090e, envMap, envMapIntensity: .15
 });
 for (const turn of [0, 0.785, 1.57, 2.356]) {
   inst(new THREE.PlaneGeometry(5.8, 10.6).translate(0, 5.1, 0).rotateY(turn), firMat, trees, false);
@@ -419,7 +449,9 @@ for (let i = 20, prev = -99; i < N - 10; i++) {
 // Салон без рук: спорт-руль, колонка, подрулевые, приборка и конусы фар
 sc.add(cam);
 const car = new THREE.Group(); cam.add(car);
-const sm = (c, ro = .75, me = 0.08) => new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: me, fog: false });
+const sm = (c, ro = .75, me = 0.08) => new THREE.MeshStandardMaterial({
+  color: c, roughness: ro, metalness: me, fog: false, envMap, envMapIntensity: .6
+});
 const add = (geo, m, px, py, pz, par = car) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); par.add(o); return o; };
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), ball = R => new THREE.SphereGeometry(R, 18, 12);
 function bar(p, q, R, m, par = car) {
@@ -581,6 +613,7 @@ for (const k in opt) {
   e.onchange = e.oninput = () => {
     opt[k] = isNaN(+e.value) ? e.value : +e.value;
     try { localStorage.setItem('mk2opt', JSON.stringify(opt)); } catch (_) {}
+    if (k == 'vol' && au && !paused) gain.gain.value = opt.vol * .6;
     if (k == 'ctl' && opt.ctl == 'tilt' && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
       DeviceOrientationEvent.requestPermission().catch(() => {});
     }
@@ -595,6 +628,7 @@ function sound() {
   if (au) { au.resume(); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   au = new A(); gain = au.createGain(); gain.connect(au.destination);
+  gain.gain.value = paused ? 0 : opt.vol * .6;
   const vol = () => { const n = au.createGain(); n.gain.value = 0; n.connect(gain); return n; };
   eg = vol(); skid = vol(); air = vol(); wg = vol();
   filt = au.createBiquadFilter(); filt.connect(eg);
@@ -822,6 +856,11 @@ function size() {
   ren.shadowMap.enabled = moon.castShadow = preset.shadows;
   moon.shadow.mapSize.set(preset.shadowMap, preset.shadowMap);
   if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; }
+  // Тени от фар только на средних и высоких пресетах с 4+ фонарями
+  hl.castShadow = preset.shadows && preset.lampLights >= 4;
+  hl.shadow.mapSize.set(1024, 1024);
+  hl.shadow.bias = -0.0005;
+  if (hl.shadow.map) { hl.shadow.map.dispose(); hl.shadow.map = null; }
   sc.fog.density = preset.fogDensity;
   beamMat.uniforms.uOpacity.value = preset.beamOpacity;
   beamGroup.scale.z = preset.beamLength / 38;
@@ -904,6 +943,12 @@ function cockpit() {
     bg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = bg; g.fillRect(0, 0, VW, VH);
   }
+
+  // Иней по краям стекла
+  const fr = g.createRadialGradient(VW / 2, VH * .5, Math.min(VW, VH) * .5, VW / 2, VH * .5, Math.hypot(VW, VH) * .5);
+  fr.addColorStop(0, 'rgba(190, 210, 235, 0)');
+  fr.addColorStop(1, `rgba(190, 210, 235, ${FROST})`);
+  g.fillStyle = fr; g.fillRect(0, 0, VW, VH);
 
   const braking = !!(key.KeyS || key.ArrowDown || btn.B);
   const v = g.createRadialGradient(VW / 2, VH * .45, VH * .2, VW / 2, VH * .45, VH * .75);
