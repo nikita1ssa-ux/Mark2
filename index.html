@@ -12,10 +12,12 @@
     *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
     html,body{height:100%;overflow:hidden;background:#090e17;color:#eef4ff;font:15px system-ui,sans-serif;touch-action:none}
     canvas{position:fixed;left:0;top:0;width:100%;height:100%}
-    button,select{font:inherit;color:#eef4ff;background:#142034cc;border:1px solid #8aa6d455;border-radius:12px;padding:10px 14px;cursor:pointer}
+    button,select{font:inherit;color:#eef4ff;background:linear-gradient(180deg,#1b2a42cc,#111927cc);border:1px solid #a8bddb55;border-radius:12px;padding:10px 14px;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff12,0 8px 24px #02050a22}
+    button:hover,select:hover{border-color:#cbdcff88}
+    select{max-width:210px}
     button:active{transform:scale(.97)}
     .t{position:fixed;width:76px;height:84px;border-radius:20px;background:#070a10b8;border:1px solid #ffffff44;font-size:13px;padding:0;touch-action:none}
-    .t.on{background:#e8912dbb}
+    .t.on{background:linear-gradient(135deg,#f3a54b,#c86b22);border-color:#ffd7a0;box-shadow:0 0 22px #e8912d55}
     #L{left:calc(14px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom))}
     #R{left:calc(100px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom))}
     #G{right:calc(14px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));border-color:#e8b080}
@@ -27,12 +29,13 @@
     #S i{position:absolute;left:70px;top:5px;width:60px;height:60px;border-radius:50%;background:#e8912d}
     .top-bar{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;z-index:5}
     .top-bar button{font-size:13px;padding:8px 10px;backdrop-filter:blur(6px)}
-    #M{position:fixed;inset:0;background:#090f1ae8;display:flex;overflow:auto;padding:20px;z-index:10}
-    #M>div{margin:auto;width:min(400px,100%);display:grid;gap:10px}
-    h1{font-size:30px;font-style:italic}
-    label{display:flex;justify-content:space-between;align-items:center;gap:12px}
-    input[type=range]{width:150px}
-    #go{background:#e8912d;color:#1a1005;font-weight:700;font-size:18px}
+    #M{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#1a2a42aa,#090f1beF 68%,#05070b);backdrop-filter:blur(12px);display:flex;overflow:auto;padding:20px;z-index:10}
+    #M>div{margin:auto;width:min(440px,100%);display:grid;gap:8px;padding:24px;border:1px solid #a4bad455;border-radius:24px;background:linear-gradient(145deg,#101927dc,#090d14d9);box-shadow:0 24px 80px #000a,inset 0 1px 0 #ffffff10;backdrop-filter:blur(18px)}
+    h1{font-size:32px;font-style:italic;letter-spacing:-.8px;text-shadow:0 3px 24px #91baff33}
+    #M p{color:#bdc9dc;line-height:1.55;margin-bottom:6px}
+    label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:42px;padding:4px 0;color:#dce7f7}
+    input[type=range]{width:150px;accent-color:#e8912d}
+    #go{background:linear-gradient(135deg,#ffb55f,#dc7626);color:#1a1005;font-weight:800;font-size:18px;border-color:#ffd18c;box-shadow:0 10px 28px #df762d55,inset 0 1px 0 #fff8}
     .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     @media(max-width:520px){
       .top-bar{left:10px;right:10px;justify-content:flex-end}
@@ -74,7 +77,7 @@
   </div>
 </div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+<script src="three.min.js"></script>
 <script>
 addEventListener('error', e => {
   const d = document.createElement('div');
@@ -112,6 +115,7 @@ const PRESETS = {
 const ren = new THREE.WebGLRenderer({ canvas: $('w'), antialias: true, powerPreference: 'high-performance' });
 ren.toneMapping = THREE.ACESFilmicToneMapping;
 ren.toneMappingExposure = 1.12;
+ren.outputEncoding = THREE.sRGBEncoding;
 ren.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const sc = new THREE.Scene();
@@ -156,13 +160,20 @@ const skyCanvas = cv(32, 256);
 const skyCtx = skyCanvas.getContext('2d');
 const skyGrad = skyCtx.createLinearGradient(0, 0, 0, 256);
 skyGrad.addColorStop(0.00, '#03060c');
-skyGrad.addColorStop(0.35, '#080e1a');
-skyGrad.addColorStop(0.50, '#162030');
-skyGrad.addColorStop(0.55, '#2b1f17');
-skyGrad.addColorStop(0.65, '#0c111b');
+skyGrad.addColorStop(0.32, '#080e1a');
+skyGrad.addColorStop(0.47, '#1a2a43');
+skyGrad.addColorStop(0.54, '#493124');
+skyGrad.addColorStop(0.62, '#161923');
 skyGrad.addColorStop(1.00, '#05080e');
 skyCtx.fillStyle = skyGrad;
 skyCtx.fillRect(0, 0, 32, 256);
+for (let i = 0; i < 180; i++) {
+  const y = 5 + ((i * 73) % 118);
+  const x = 2 + ((i * 29) % 28);
+  const a = .35 + ((i * 17) % 60) / 100;
+  skyCtx.fillStyle = `rgba(210,224,255,${a})`;
+  skyCtx.fillRect(x, y, i % 13 === 0 ? 1.4 : .7, i % 13 === 0 ? 1.4 : .7);
+}
 const skyDome = new THREE.Mesh(
   new THREE.SphereGeometry(590, 32, 20),
   new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCanvas), side: THREE.BackSide, fog: false, depthWrite: false })

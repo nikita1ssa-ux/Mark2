@@ -1,12 +1,10 @@
-const C = 'mk2-v3';
-const F = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
-const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+const C = 'mk2-v4';
+const F = ['./', 'index.html', 'three.min.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(C);
     await c.addAll(F);
-    try { await c.add(new Request(CDN, { mode: 'cors' })); } catch (_) {}
     await self.skipWaiting();
   })());
 });
