@@ -1,5 +1,5 @@
-const C = 'mk2-v4';
-const F = ['./', 'index.html', 'three.min.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const C = 'mk2-v6';
+const F = ['./', 'index.html', 'three.min.js', 'THIRD-PARTY-NOTICES.txt', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
