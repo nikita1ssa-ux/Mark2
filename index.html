@@ -59,7 +59,7 @@
   <label>Коробка<select id="box"><option value="a">Автомат</option><option value="m">Механика</option></select></label>
   <label>Покрытие<select id="mu"><option value="0.45">Укатанный снег</option><option value="0.33">Рыхлый снег</option><option value="0.2">Лёд</option><option value="0.62">Холодный асфальт/наст</option></select></label>
   <label>Угол обзора<input type="range" id="fov" min="60" max="95" step="1" value="74"></label>
-  <label>Графика<select id="q"><option value="low">Низкая</option><option value="med">Средняя</option><option value="ultra">Ультра</option></select></label>
+  <label>Графика<select id="q"><option value="low">Низкая</option><option value="med">Средняя</option><option value="ultra">Ультра</option><option value="real4x">Реализм 4x</option></select></label>
   <label>Зеркало заднего вида<select id="mirOpt"><option value="on">Вкл (эконом)</option><option value="off">Выкл (макс FPS)</option></select></label>
   <label>Общая громкость<input type="range" id="vol" min="0" max="1" step="0.1"></label>
   <label>Мотор<input type="range" id="eng" min="0" max="1" step="0.1"></label>
@@ -87,7 +87,7 @@ const touch = matchMedia('(pointer:coarse)').matches;
 
 const opt = {
   ctl:'btn', sens:1, help:.35, box:'a', mu:.45, fov:74,
-  vol:.5, q:'med', mirOpt:'on', eng:.8, turbo:.6, tyre:.7, wind:.4
+  vol:.5, q:'real4x', mirOpt:'on', eng:.8, turbo:.6, tyre:.7, wind:.4
 };
 try {
   const saved = JSON.parse(localStorage.getItem('mk2opt') || '{}');
@@ -99,31 +99,32 @@ let best = 0;
 try { best = +localStorage.getItem('mk2best') || 0; } catch (_) {}
 
 const PRESETS = {
-  low:   { dpr: 0.75, shadows: false, shadowMap: 512,  fogFar: 95,  lampLights: 0, beamOpacity: 0.13, grain: false, mirrorEvery: 6, mirrorScale: 0.65, snowStep: 2, snowNearCount: 1200 },
-  med:   { dpr: 1.25, shadows: true,  shadowMap: 1024, fogFar: 160, lampLights: 2, beamOpacity: 0.22, grain: false, mirrorEvery: 3, mirrorScale: 1.0,  snowStep: 1, snowNearCount: 2100 },
-  ultra: { dpr: 2.0,  shadows: true,  shadowMap: 2048, fogFar: 260, lampLights: 4, beamOpacity: 0.30, grain: true,  mirrorEvery: 2, mirrorScale: 1.25, snowStep: 1, snowNearCount: 3000 }
+  low:    { dpr: 0.75, shadows: false, shadowMap: 512,  fogFar: 95,  lampLights: 0, beamOpacity: 0.13, beamLength: 26, exposure: 1.12, bloom: 0.00, grain: false, mirrorEvery: 6, mirrorScale: 0.65, snowStep: 2, snowNearCount: 1200 },
+  med:    { dpr: 1.25, shadows: true,  shadowMap: 1024, fogFar: 160, lampLights: 2, beamOpacity: 0.22, beamLength: 29, exposure: 1.18, bloom: 0.04, grain: false, mirrorEvery: 3, mirrorScale: 1.0,  snowStep: 1, snowNearCount: 2100 },
+  ultra:  { dpr: 2.0,  shadows: true,  shadowMap: 2048, fogFar: 260, lampLights: 4, beamOpacity: 0.30, beamLength: 32, exposure: 1.22, bloom: 0.08, grain: true,  mirrorEvery: 2, mirrorScale: 1.25, snowStep: 1, snowNearCount: 3000 },
+  real4x: { dpr: 4.0,  shadows: true,  shadowMap: 4096, fogFar: 320, lampLights: 6, beamOpacity: 0.39, beamLength: 38, exposure: 1.27, bloom: 0.14, grain: true,  mirrorEvery: 1, mirrorScale: 1.75, snowStep: 1, snowNearCount: 3000 }
 };
 
 const ren = new THREE.WebGLRenderer({ canvas: $('w'), antialias: true, powerPreference: 'high-performance' });
 ren.toneMapping = THREE.ACESFilmicToneMapping;
-ren.toneMappingExposure = 1.18;
+ren.toneMappingExposure = 1.27;
 ren.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const sc = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(opt.fov, 1, .05, 680);
-const NIGHT = 0x111722;
+const NIGHT = 0x121824;
 sc.background = new THREE.Color(NIGHT);
-sc.fog = new THREE.FogExp2(0x162030, 0.0062);
+sc.fog = new THREE.FogExp2(0x1b2330, 0.0058);
 
-const hemi = new THREE.HemisphereLight(0x8aa8d6, 0x3b485c, 0.52);
+const hemi = new THREE.HemisphereLight(0x94b2de, 0x4b3f36, 0.56);
 sc.add(hemi);
 
-const moon = new THREE.DirectionalLight(0xaec8f2, 0.24);
+const moon = new THREE.DirectionalLight(0xb8cef0, 0.26);
 moon.position.set(-45, 55, -30);
 moon.castShadow = true;
-moon.shadow.mapSize.set(1024, 1024);
+moon.shadow.mapSize.set(2048, 2048);
 Object.assign(moon.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45 });
-moon.shadow.bias = -0.0018;
+moon.shadow.bias = -0.0014;
 sc.add(moon, moon.target);
 
 const cv = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return e; };
@@ -131,12 +132,12 @@ const cv = (w, h) => { const e = document.createElement('canvas'); e.width = w; 
 const skyCanvas = cv(32, 256);
 const skyCtx = skyCanvas.getContext('2d');
 const skyGrad = skyCtx.createLinearGradient(0, 0, 0, 256);
-skyGrad.addColorStop(0.00, '#060a12');
-skyGrad.addColorStop(0.32, '#0e1624');
-skyGrad.addColorStop(0.49, '#233044');
-skyGrad.addColorStop(0.53, '#332924');
-skyGrad.addColorStop(0.62, '#131a26');
-skyGrad.addColorStop(1.00, '#090d14');
+skyGrad.addColorStop(0.00, '#070b14');
+skyGrad.addColorStop(0.32, '#101929');
+skyGrad.addColorStop(0.49, '#2b3546');
+skyGrad.addColorStop(0.53, '#433226');
+skyGrad.addColorStop(0.62, '#181e29');
+skyGrad.addColorStop(1.00, '#0b0e16');
 skyCtx.fillStyle = skyGrad;
 skyCtx.fillRect(0, 0, 32, 256);
 const skyDome = new THREE.Mesh(
@@ -146,8 +147,8 @@ const skyDome = new THREE.Mesh(
 sc.add(skyDome);
 
 const horizonGroup = new THREE.Group();
-const ridgeMat = new THREE.MeshPhongMaterial({ color: 0x263447, emissive: 0x090e16, shininess: 2, specular: 0x121822, flatShading: true });
-const snowCapMat = new THREE.MeshPhongMaterial({ color: 0x9eb2cb, emissive: 0x101824, shininess: 6, specular: 0x243040, flatShading: true });
+const ridgeMat = new THREE.MeshPhongMaterial({ color: 0x2a374b, emissive: 0x0c1119, shininess: 2, specular: 0x161c26, flatShading: true });
+const snowCapMat = new THREE.MeshPhongMaterial({ color: 0xaabbd0, emissive: 0x141a24, shininess: 6, specular: 0x2d3540, flatShading: true });
 for (let i = 0; i < 36; i++) {
   const angle = (i / 36) * Math.PI * 2;
   const dist = 400 + (i % 4) * 28;
@@ -218,7 +219,7 @@ function snowTex(ruts, rx, ry) {
   const t = new THREE.CanvasTexture(e);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   return t;
 }
 const roadT = snowTex(true, 1, 1), bankT = snowTex(false, 2, 1);
@@ -245,7 +246,7 @@ function strip(o1, y1, o2, y2, color, isRoad) {
   const m = new THREE.MeshPhongMaterial({
     color, map: isRoad ? roadT : bankT, bumpMap: isRoad ? roadT : bankT,
     bumpScale: isRoad ? .09 : .18, shininess: isRoad ? 24 : 10,
-    specular: new THREE.Color(isRoad ? 0x354254 : 0x222a36), side: THREE.DoubleSide
+    specular: new THREE.Color(isRoad ? 0x3a4656 : 0x262d38), side: THREE.DoubleSide
   });
   const me = new THREE.Mesh(g, m);
   me.receiveShadow = true;
@@ -309,7 +310,7 @@ function makeFirTexture(snowBias) {
       q.quadraticCurveTo(128 + side * len * 0.55, y - 4, ex, ey);
       q.stroke();
       if (Math.random() < snowBias) {
-        q.strokeStyle = 'rgba(218, 229, 242, 0.78)';
+        q.strokeStyle = 'rgba(222, 232, 245, 0.80)';
         q.lineWidth = 2 + (1 - p) * 3;
         q.beginPath();
         q.moveTo(128 + side * len * 0.25, y - 3);
@@ -319,7 +320,7 @@ function makeFirTexture(snowBias) {
     }
   }
   const tex = new THREE.CanvasTexture(e);
-  tex.anisotropy = 8;
+  tex.anisotropy = 16;
   return tex;
 }
 const firT = makeFirTexture(0.68);
@@ -363,12 +364,12 @@ for (let i = 12; i < N; i += 25) {
   const head = new THREE.Vector3(px - n.x * 2, 8, pz - n.z * 2);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.1, .15, 8, 6), mat(0x251d18));
   pole.position.set(px, 4, pz); sc.add(pole);
-  glow(head, 1.15, .62, 0xfff2d2, 1);
-  glow(head, 9.5, 9.5, 0xffa347, 0.36);
-  glow(head, 24, .4, 0xffb366, 0.38);
+  glow(head, 1.25, .68, 0xfff3d6, 1);
+  glow(head, 12.0, 12.0, 0xffa64d, 0.42);
+  glow(head, 28, .45, 0xffb86e, 0.44);
   lamps.push(head);
 }
-const lampL = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffa44c, 1.85, 42, 1.55); sc.add(l); return l; });
+const lampL = [0, 1, 2, 3, 4, 5].map(() => { const l = new THREE.PointLight(0xffa64d, 2.1, 48, 1.45); sc.add(l); return l; });
 
 const MAX_SNOW = 3000;
 const sn = new Float32Array(MAX_SNOW * 3);
@@ -444,10 +445,10 @@ const ic = cv(512, 220), ig = ic.getContext('2d'), it = new THREE.CanvasTexture(
 const panel = add(new THREE.PlaneGeometry(.3, .129), new THREE.MeshBasicMaterial({ map: it, fog: false, transparent: true }), 0, -.305, -.66);
 panel.scale.setScalar(1.03);
 
-const hl = new THREE.SpotLight(0xfff0d4, 1.55, 95, .56, .74, 1.15);
-hl.position.set(-.35, -.5, -1.8); hl.target.position.set(-.35, -1.65, -19);
+const hl = new THREE.SpotLight(0xffe9c2, 1.85, 125, .58, .78, 1.1);
+hl.position.set(-.35, -.5, -1.8); hl.target.position.set(-.35, -1.65, -22);
 cam.add(hl, hl.target);
-const cab = new THREE.PointLight(0xffb888, .5, 1.7, 1);
+const cab = new THREE.PointLight(0xffb47a, .62, 1.9, 1);
 cab.position.set(-.12, .12, -.32); car.add(cab);
 
 const beamGroup = new THREE.Group();
@@ -457,8 +458,8 @@ const beamMat = new THREE.ShaderMaterial({
   blending: THREE.AdditiveBlending,
   side: THREE.DoubleSide,
   uniforms: {
-    uColor: { value: new THREE.Color(0xffe6be) },
-    uOpacity: { value: 0.22 }
+    uColor: { value: new THREE.Color(0xffe3b3) },
+    uOpacity: { value: 0.30 }
   },
   vertexShader: `
     varying vec2 vUv;
@@ -472,29 +473,29 @@ const beamMat = new THREE.ShaderMaterial({
     uniform float uOpacity;
     varying vec2 vUv;
     void main() {
-      float axial = pow(1.0 - vUv.y, 1.85);
+      float axial = pow(1.0 - vUv.y, 1.72);
       float edge = sin(vUv.x * 3.14159265);
-      edge = pow(max(edge, 0.0), 1.45);
+      edge = pow(max(edge, 0.0), 1.35);
       gl_FragColor = vec4(uColor, axial * edge * uOpacity);
     }
   `
 });
-function makeBeam(px, py, pz, yaw, pitch) {
-  const geo = new THREE.CylinderGeometry(0.16, 3.8, 28, 20, 1, true);
-  geo.translate(0, -14, 0);
+function makeBeam(px, py, pz, yaw, pitch, len = 36) {
+  const geo = new THREE.CylinderGeometry(0.16, 4.6, len, 24, 1, true);
+  geo.translate(0, -len * 0.5, 0);
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, beamMat);
   mesh.position.set(px, py, pz);
   mesh.rotation.set(pitch, yaw, 0);
   beamGroup.add(mesh);
 }
-makeBeam(-0.92, -0.58, -2.05, 0.04, 0.045);
-makeBeam(0.22, -0.58, -2.05, -0.04, 0.045);
+makeBeam(-0.92, -0.58, -2.05, 0.04, 0.045, 38);
+makeBeam(0.22, -0.58, -2.05, -0.04, 0.045, 38);
 cam.add(beamGroup);
 
 const rt = new THREE.WebGLRenderTarget(320, 96);
 rt.texture.repeat.x = -1; rt.texture.offset.x = 1;
-const mcam = new THREE.PerspectiveCamera(32, 3.2, .5, 200); sc.add(mcam);
+const mcam = new THREE.PerspectiveCamera(32, 3.2, .5, 220); sc.add(mcam);
 const mir = new THREE.Group(); cam.add(mir);
 mir.add(new THREE.Mesh(new THREE.PlaneGeometry(.216, .074), new THREE.MeshBasicMaterial({ color: 0x050505, fog: false })));
 const glass = new THREE.Mesh(new THREE.PlaneGeometry(.204, .064), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false }));
@@ -641,7 +642,6 @@ function step(dt) {
   const steerRate = Math.abs(targetSteer) < Math.abs(steer) ? 5.6 : 3.7;
   steer += clamp(targetSteer - steer, -steerRate * dt, steerRate * dt);
 
-  // Оценка глубины сугроба по расстоянию от оси трассы
   let bd = 1e9, bi = near;
   for (let i = 0; i < N; i++) { const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } }
   const n = nor[bi];
@@ -719,7 +719,6 @@ function step(dt) {
   x += (s * vx + c * vy) * dt;
   z += (c * vx - s * vy) * dt;
 
-  // Пересчёт контакта с сугробом и внешним отвалом
   off = (x - P[bi].x) * n.x + (z - P[bi].z) * n.z;
   if (Math.abs(off) > W - 0.8) {
     const sign = Math.sign(off);
@@ -732,7 +731,6 @@ function step(dt) {
       if (navigator.vibrate) navigator.vibrate(95);
     }
 
-    // Лёгкое затягивание в сугроб, но жёсткий упор за внешним бруствером
     if (Math.abs(off) > W + 2.7) {
       const k = off - sign * (W + 2.7);
       x -= n.x * k; z -= n.z * k;
@@ -806,22 +804,24 @@ function step(dt) {
 
 // HUD, пресеты графики и рендер
 const hc = $('h'), g = hc.getContext('2d');
-let VW, VH, preset = PRESETS.med;
+let VW, VH, preset = PRESETS.real4x;
 function frame() { cam.setViewOffset(VW, VH, 0, Math.round(VH * (VH > VW ? .11 : .06)), VW, VH); }
 function size() {
   VW = innerWidth; VH = innerHeight;
-  preset = PRESETS[opt.q] || PRESETS.med;
+  preset = PRESETS[opt.q] || PRESETS.real4x;
   const d = Math.min(devicePixelRatio, 2);
   hc.width = VW * d; hc.height = VH * d; g.setTransform(d, 0, 0, d, 0, 0);
+  ren.toneMappingExposure = preset.exposure;
   ren.shadowMap.enabled = moon.castShadow = preset.shadows;
   moon.shadow.mapSize.set(preset.shadowMap, preset.shadowMap);
   if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; }
-  sc.fog.density = preset.fogFar > 220 ? 0.0042 : preset.fogFar > 130 ? 0.0062 : 0.0095;
+  sc.fog.density = preset.fogFar > 290 ? 0.0038 : preset.fogFar > 220 ? 0.0044 : preset.fogFar > 130 ? 0.0062 : 0.0095;
   beamMat.uniforms.uOpacity.value = preset.beamOpacity;
+  beamGroup.scale.z = preset.beamLength / 38;
   sg.setDrawRange(0, preset.snowNearCount);
   const rw = Math.round(320 * preset.mirrorScale), rh = Math.round(96 * preset.mirrorScale);
   if (rt.width !== rw || rt.height !== rh) rt.setSize(rw, rh);
-  ren.setPixelRatio(Math.min(devicePixelRatio, preset.dpr));
+  ren.setPixelRatio(Math.min(devicePixelRatio * (preset.dpr >= 4 ? 2 : 1), preset.dpr));
   ren.setSize(VW, VH, false);
   cam.aspect = VW / VH; cam.fov = opt.fov; cam.updateProjectionMatrix();
   frame();
@@ -898,8 +898,16 @@ function cockpit() {
   }
   for (const [a, b, R] of drops) { circ(a * VW, b * VH, R, '#c8d4e622'); circ(a * VW - R * .3, b * VH - R * .3, R * .35, '#ffe8c877'); }
 
+  if (preset.bloom > 0) {
+    const bg = g.createRadialGradient(VW / 2, VH * .56, VH * .04, VW / 2, VH * .56, VH * .62);
+    bg.addColorStop(0, `rgba(255, 198, 128, ${preset.bloom})`);
+    bg.addColorStop(0.55, `rgba(255, 162, 82, ${preset.bloom * 0.35})`);
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = bg; g.fillRect(0, 0, VW, VH);
+  }
+
   const v = g.createRadialGradient(VW / 2, VH * .45, VH * .2, VW / 2, VH * .45, VH * .75);
-  v.addColorStop(0, '#0000'); v.addColorStop(1, bankDepth > 0.1 ? `rgba(195,212,235,${bankDepth * 0.34})` : '#0007');
+  v.addColorStop(0, '#0000'); v.addColorStop(1, bankDepth > 0.1 ? `rgba(195,212,235,${bankDepth * 0.34})` : '#0008');
   g.fillStyle = v; g.fillRect(0, 0, VW, VH);
 
   const done = Math.max(0, prog / N);
