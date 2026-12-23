@@ -1,0 +1,18 @@
+MARK 2 — ULTIMATE REALISM PASS
+
+Implemented:
+- 2048x2048 procedural snow surface with granular crystals, compacted tyre lanes,
+  icy scuffs, multi-scale deposits and increased bump response.
+- Added detailed surface maps for metallic paint, rubber, glass and brushed metal.
+- Added an exterior Mark II-inspired sedan model with body panels, roof, glazing,
+  grille, lamps, tail lamps, mirrors, handles, tyres and multi-spoke wheels.
+- Added chase camera: press V during play to switch between cockpit and exterior view.
+- Exterior model follows the simulated car position, yaw, body roll and pitch.
+- Retained original first-person cockpit, controls, lap scoring and PWA files.
+
+Important limitations:
+- The exterior car is a procedural Three.js model inspired by a classic Mark II sedan,
+  not a licensed exact Toyota model or a photogrammetry scan.
+- Surface maps are generated procedurally in the browser, not photographed scans.
+- This build has not been performance-tested on every device. If startup is slow,
+  select a lower graphics preset.

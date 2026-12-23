@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>Марк 2: Snow Drift — Enhanced Edition</title>
+  <title>Марк 2: снежный дрифт</title>
   <meta name="description" content="Браузерная игра про дрифт на заснеженной трассе с видом из кабины седана. Работает на телефоне и ПК, поддерживает PWA.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <meta name="theme-color" content="#090e17">
   <style>
     *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-    html,body{height:100%;overflow:hidden;background:#070b12;color:#eef4ff;font:15px Inter,system-ui,sans-serif;touch-action:none}
+    html,body{height:100%;overflow:hidden;background:#090e17;color:#eef4ff;font:15px system-ui,sans-serif;touch-action:none}
     canvas{position:fixed;left:0;top:0;width:100%;height:100%}
-    button,select{font:inherit;color:#eef4ff;background:linear-gradient(180deg,#26364dcc,#111b2acc);border:1px solid #b8d5f044;border-radius:14px;padding:10px 14px;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff18,0 10px 30px #02050a55;backdrop-filter:blur(14px)}
+    button,select{font:inherit;color:#eef4ff;background:linear-gradient(180deg,#1b2a42cc,#111927cc);border:1px solid #a8bddb55;border-radius:12px;padding:10px 14px;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff12,0 8px 24px #02050a22}
     button:hover,select:hover{border-color:#cbdcff88}
     select{max-width:210px}
     button:active{transform:scale(.97)}
     .t{position:fixed;width:76px;height:84px;border-radius:20px;background:#070a10b8;border:1px solid #ffffff44;font-size:13px;padding:0;touch-action:none}
-    .t.on{background:linear-gradient(135deg,#b9e5ff,#3976b5);color:#061321;border-color:#e4f6ff;box-shadow:0 0 26px #6bbaff66}
+    .t.on{background:linear-gradient(135deg,#f3a54b,#c86b22);border-color:#ffd7a0;box-shadow:0 0 22px #e8912d55}
     #L{left:calc(14px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom))}
     #R{left:calc(100px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom))}
     #G{right:calc(14px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));border-color:#e8b080}
@@ -29,13 +29,13 @@
     #S i{position:absolute;left:70px;top:5px;width:60px;height:60px;border-radius:50%;background:#e8912d}
     .top-bar{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;z-index:5}
     .top-bar button{font-size:13px;padding:8px 10px;backdrop-filter:blur(6px)}
-    #M{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 18%,#284362bb 0%,#0b1422f2 54%,#03060bf8 100%);backdrop-filter:blur(18px);display:flex;overflow:auto;padding:20px;z-index:10}
-    #M>div{margin:auto;width:min(440px,100%);display:grid;gap:8px;padding:24px;border:1px solid #b8d5f044;border-radius:28px;background:linear-gradient(145deg,#142238ed,#080e18ed);box-shadow:0 28px 100px #000c,inset 0 1px 0 #ffffff18;backdrop-filter:blur(18px)}
-    h1{font-size:34px;font-style:italic;letter-spacing:-1.2px;text-shadow:0 4px 34px #91baff55;background:linear-gradient(100deg,#fff,#a9d8ff 58%,#e7f2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+    #M{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#1a2a42aa,#090f1beF 68%,#05070b);backdrop-filter:blur(12px);display:flex;overflow:auto;padding:20px;z-index:10}
+    #M>div{margin:auto;width:min(440px,100%);display:grid;gap:8px;padding:24px;border:1px solid #a4bad455;border-radius:24px;background:linear-gradient(145deg,#101927dc,#090d14d9);box-shadow:0 24px 80px #000a,inset 0 1px 0 #ffffff10;backdrop-filter:blur(18px)}
+    h1{font-size:32px;font-style:italic;letter-spacing:-.8px;text-shadow:0 3px 24px #91baff33}
     #M p{color:#bdc9dc;line-height:1.55;margin-bottom:6px}
     label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:42px;padding:4px 0;color:#dce7f7}
     input[type=range]{width:150px;accent-color:#e8912d}
-    #go{background:linear-gradient(135deg,#b9e5ff,#5a9ed7 55%,#3976b5);color:#061321;font-weight:900;font-size:18px;border-color:#d4efff;box-shadow:0 10px 32px #4c9bd755,inset 0 1px 0 #fff}
+    #go{background:linear-gradient(135deg,#ffb55f,#dc7626);color:#1a1005;font-weight:800;font-size:18px;border-color:#ffd18c;box-shadow:0 10px 28px #df762d55,inset 0 1px 0 #fff8}
     .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     @media(max-width:520px){
       .top-bar{left:10px;right:10px;justify-content:flex-end}
@@ -57,14 +57,14 @@
 </div>
 <div id="M"><div>
   <h1>Марк 2: снег и боком</h1>
-  <p>Обновлённый визуальный пакет: физические материалы, расширенные тени, детализированный снег и улучшенная модель сцепления. Задний привод, перенос веса, турболаг и вязкие сугробы. В заносе можно улететь в бруствер — вылезать придётся внатяг.<br>Клавиши: WASD/стрелки, Space — ручник, Q/E — КПП, V — дворники, R — рестарт.</p>
+  <p>Задний привод, перенос веса, турболаг и вязкие сугробы. В заносе можно улететь в бруствер — вылезать придётся внатяг.<br>Клавиши: WASD/стрелки, Space — ручник, Q/E — КПП, V — дворники, R — рестарт.</p>
   <label>Руль на телефоне<select id="ctl"><option value="btn">Кнопки</option><option value="slide">Ползунок</option><option value="tilt">Наклон телефона</option></select></label>
   <label>Чувствительность<input type="range" id="sens" min="0.5" max="1.8" step="0.1" value="1"></label>
   <label>Помощь контрруля<input type="range" id="help" min="0" max="1" step="0.1" value="0.35"></label>
   <label>Коробка<select id="box"><option value="a">Автомат</option><option value="m">Механика</option></select></label>
   <label>Покрытие<select id="mu"><option value="0.45">Укатанный снег</option><option value="0.33">Рыхлый снег</option><option value="0.2">Лёд</option><option value="0.62">Холодный асфальт/наст</option></select></label>
   <label>Угол обзора<input type="range" id="fov" min="60" max="95" step="1" value="74"></label>
-  <label>Графика<select id="q"><option value="low">Низкая</option><option value="med">Средняя</option><option value="ultra">Ультра</option><option value="real4x">Максимум — Ultra</option><option value="k4">4K — максимальная детализация</option></select></label>
+  <label>Графика<select id="q"><option value="low">Низкая</option><option value="med">Средняя</option><option value="ultra">Ультра</option><option value="real4x">Максимум</option><option value="k4">4K (очень тяжёлый)</option></select></label>
   <label>Общая громкость<input type="range" id="vol" min="0" max="1" step="0.1"></label>
   <label>Мотор<input type="range" id="eng" min="0" max="1" step="0.1"></label>
   <label>Турбина и сброс<input type="range" id="turbo" min="0" max="1" step="0.1"></label>
@@ -91,7 +91,7 @@ const touch = matchMedia('(pointer:coarse)').matches;
 
 const opt = {
   ctl:'btn', sens:1, help:.35, box:'a', mu:.45, fov:74,
-  vol:.5, q:'ultra', eng:.8, turbo:.6, tyre:.7, wind:.4
+  vol:.5, q:'med', eng:.8, turbo:.6, tyre:.7, wind:.4
 };
 try {
   const saved = JSON.parse(localStorage.getItem('mk2opt') || '{}');
@@ -108,15 +108,13 @@ const FROST = .14; // глубина инея по краям стекла (0..1
 const PRESETS = {
   low:    { dpr: 1.0, shadows: false, shadowMap: 512,  fogDensity: 0.013, lampLights: 0, beamOpacity: 0.16, beamLength: 26, exposure: 0.96, bloom: 0.00, grain: false, snowStep: 2, snowNearCount: 1200 },
   med:    { dpr: 1.5, shadows: true,  shadowMap: 1024, fogDensity: 0.011, lampLights: 2, beamOpacity: 0.24, beamLength: 30, exposure: 1.02, bloom: 0.05, grain: false, snowStep: 1, snowNearCount: 2100 },
-  ultra:  { dpr: 3.0, maxPx: 8294400, shadows: true, shadowMap: 3072, fogDensity: 0.0085, lampLights: 5, beamOpacity: 0.36, beamLength: 38, exposure: 1.08, bloom: 0.11, grain: true, snowStep: 1, snowNearCount: 3400 },
-  k4:     { dpr: 4.0, maxPx: 8294400, shadows: true, shadowMap: 4096, fogDensity: 0.0075, lampLights: 6, beamOpacity: 0.42, beamLength: 42, exposure: 1.14, bloom: 0.16, grain: true, snowStep: 1, snowNearCount: 3800 },
-  real4x: { dpr: 3.5, maxPx: 8294400, shadows: true, shadowMap: 4096, fogDensity: 0.0075, lampLights: 6, beamOpacity: 0.42, beamLength: 42, exposure: 1.14, bloom: 0.16, grain: true, snowStep: 1, snowNearCount: 3800 }
+  ultra:  { dpr: 2.5, shadows: true,  shadowMap: 2048, fogDensity: 0.009, lampLights: 4, beamOpacity: 0.32, beamLength: 34, exposure: 1.06, bloom: 0.09, grain: true, snowStep: 1, snowNearCount: 3000 },
+  k4:     { dpr: 4.0, maxPx: 8294400, shadows: true,  shadowMap: 4096, fogDensity: 0.008, lampLights: 6, beamOpacity: 0.40, beamLength: 40, exposure: 1.12, bloom: 0.14, grain: true, snowStep: 1, snowNearCount: 3200 },
+  real4x: { dpr: 2.5, shadows: true,  shadowMap: 2048, fogDensity: 0.008, lampLights: 6, beamOpacity: 0.40, beamLength: 40, exposure: 1.12, bloom: 0.14, grain: true, snowStep: 1, snowNearCount: 3200 }
 };
 
 const ren = new THREE.WebGLRenderer({ canvas: $('w'), antialias: true, powerPreference: 'high-performance' });
 ren.toneMapping = THREE.ACESFilmicToneMapping;
-ren.setClearColor(0x080e18, 1);
-ren.capabilities.logarithmicDepthBuffer = false;
 ren.toneMappingExposure = 1.12;
 ren.outputEncoding = THREE.sRGBEncoding;
 ren.physicallyCorrectLights = true;
@@ -147,10 +145,10 @@ for (let k = 0; k < 6; k++) {
 const pmrem = new THREE.PMREMGenerator(ren);
 const envMap = pmrem.fromScene(envScene, 0.03).texture;
 
-const hemi = new THREE.HemisphereLight(0x9fc8f5, 0x293342, 0.52);
+const hemi = new THREE.HemisphereLight(0x5d7bb0, 0x2a1f18, 0.34);
 sc.add(hemi);
 
-const moon = new THREE.DirectionalLight(0xb7d5ff, 0.32);
+const moon = new THREE.DirectionalLight(0x95b4e3, 0.18);
 moon.position.set(-45, 55, -30);
 moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048);
@@ -250,53 +248,72 @@ const yawAt = i => {
 };
 
 function snowTex(ruts, rx, ry) {
-  const S = (opt.q === 'ultra' || opt.q === 'real4x' || opt.q === 'k4') ? 2048 : 1024;
+  const S = 2048;
   const e = cv(S, S), q = e.getContext('2d');
+  // Cold, clean snow base with subtle natural colour variation.
   const base = q.createLinearGradient(0, 0, S, S);
-  base.addColorStop(0, '#8291a4');
-  base.addColorStop(.38, '#9ba9bb');
-  base.addColorStop(.72, '#78899d');
-  base.addColorStop(1, '#a5b2c2');
+  base.addColorStop(0, '#dce6f0');
+  base.addColorStop(.28, '#cbd8e6');
+  base.addColorStop(.62, '#aebed0');
+  base.addColorStop(1, '#d5e0ec');
   q.fillStyle = base; q.fillRect(0, 0, S, S);
-  const spot = (X, Y, R, c) => {
-    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
-      const gr = q.createRadialGradient(X + ox, Y + oy, 0, X + ox, Y + oy, R);
-      gr.addColorStop(0, c); gr.addColorStop(1, c.slice(0, 7) + '00');
-      q.fillStyle = gr; q.fillRect(X + ox - R, Y + oy - R, R * 2, R * 2);
-    }
-  };
-  for (let i = 0; i < 900; i++) {
-    const c = i % 5 === 0 ? '#dce7f328' : (i % 4 === 0 ? '#3443551c' : '#c1ccda20');
-    spot(Math.random() * S, Math.random() * S, 5 + Math.random() ** 2.2 * 110, c);
+
+  // Broad soft deposits and compacted snow patches.
+  for (let i = 0; i < 1450; i++) {
+    const x = Math.random() * S, y = Math.random() * S;
+    const r = 3 + Math.pow(Math.random(), 1.8) * (ruts ? 100 : 150);
+    const alpha = .025 + Math.random() * .10;
+    const light = Math.random() > .48;
+    const g = q.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, light ? `rgba(255,255,255,${alpha})` : `rgba(40,58,78,${alpha})`);
+    g.addColorStop(1, 'rgba(100,120,145,0)');
+    q.fillStyle = g; q.fillRect(x-r, y-r, r*2, r*2);
   }
+
   if (ruts) {
-    for (const u of [216, 368, 656, 808]) {
-      for (let y = 0; y < S; y += 8) {
-        const wave = Math.sin(y / S * Math.PI * 4) * 10;
-        spot(u + wave, y, 28, '#2d374830');
-        spot(u + 34 + Math.random() * 10, y, 12, '#a9b8cc2c');
+    // Compressed tyre tracks with broken icy edges and granular snow pushed aside.
+    for (const u of [420, 650, 1398, 1628]) {
+      for (let y = 0; y < S; y += 5) {
+        const wave = Math.sin(y / S * Math.PI * 5) * 13 + Math.sin(y / 73) * 3;
+        const x = u + wave;
+        q.fillStyle = 'rgba(47,61,78,.075)';
+        q.fillRect(x, y, 19, 7);
+        q.fillStyle = 'rgba(241,247,252,.17)';
+        q.fillRect(x + 21, y, 7, 5);
+        q.fillStyle = 'rgba(67,83,101,.035)';
+        q.fillRect(x - 9, y + 2, 5, 4);
       }
     }
+    // Random polished ice scuffs in the wheel paths.
+    for (let i=0;i<460;i++) {
+      const x = (Math.random()>.5?420:1398) + (Math.random()-.5)*95;
+      const y = Math.random()*S;
+      q.strokeStyle = `rgba(238,247,255,${.025+Math.random()*.09})`;
+      q.lineWidth = 1+Math.random()*5;
+      q.beginPath(); q.moveTo(x,y); q.lineTo(x+(Math.random()-.5)*35,y+8+Math.random()*65); q.stroke();
+    }
   }
-  for (let i = 0; i < 18000; i++) {
-    const bright = Math.random();
-    q.fillStyle = bright > .72 ? '#eef5ff55' : (bright > .34 ? '#d9e3ef38' : '#40506332');
-    const size = .8 + Math.random() * 1.8;
-    q.fillRect(Math.random() * S, Math.random() * S, size, size);
+
+  // Fine granular relief: multi-scale grains, ice crystals and small shadows.
+  for (let i = 0; i < 145000; i++) {
+    const x = Math.random()*S, y = Math.random()*S;
+    const a = .025 + Math.random()*.13;
+    const r = Math.random();
+    q.fillStyle = r>.78 ? `rgba(255,255,255,${a})` : r>.38 ? `rgba(105,126,150,${a*.72})` : `rgba(235,243,250,${a})`;
+    const w = .5 + Math.random()*2.2, h = .5 + Math.random()*2.8;
+    q.fillRect(x,y,w,h);
   }
-  for (let i = 0; i < 160; i++) {
-    const x = Math.random() * S, y = Math.random() * S;
-    q.strokeStyle = i % 3 === 0 ? 'rgba(225,235,246,.12)' : 'rgba(62,76,92,.10)';
-    q.lineWidth = 1 + Math.random() * 2.2;
-    q.beginPath();
-    q.moveTo(x, y);
-    q.bezierCurveTo(x + 8, y - 8, x + 28, y + 10, x + 42 + Math.random() * 24, y - 3);
-    q.stroke();
+  for (let i=0;i<1200;i++) {
+    const x=Math.random()*S, y=Math.random()*S;
+    q.strokeStyle = `rgba(255,255,255,${.035+Math.random()*.11})`;
+    q.lineWidth=.5+Math.random()*1.1;
+    q.beginPath(); q.moveTo(x,y); q.lineTo(x+(Math.random()-.5)*7,y+(Math.random()-.5)*9); q.stroke();
   }
   const t = new THREE.CanvasTexture(e);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   t.anisotropy = 16;
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 const roadT = snowTex(true, 1, 1), bankT = snowTex(false, 2, 1);
@@ -329,9 +346,9 @@ function strip(o1, y1, o2, y2, color, isRoad) {
   g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({
     color, map: isRoad ? roadT : bankT, bumpMap: isRoad ? roadT : bankT,
-      bumpScale: isRoad ? .12 : .22,
-      roughness: isRoad ? .34 : .96, metalness: isRoad ? .055 : 0,
-    envMap, envMapIntensity: isRoad ? .7 : .2,
+      bumpScale: isRoad ? .19 : .28,
+      roughness: isRoad ? .30 : .97, metalness: isRoad ? .025 : 0,
+    envMap, envMapIntensity: isRoad ? .95 : .28,
     side: THREE.DoubleSide
   });
   const me = new THREE.Mesh(g, m);
@@ -537,6 +554,50 @@ for (let i = 20, prev = -99; i < N - 10; i++) {
 // Кабина, передняя часть кузова и приборная панель
 sc.add(cam);
 const car = new THREE.Group(); cam.add(car);
+
+// High-detail material maps: layered grain, clearcoat micro-scratches and rubber grain.
+function makeSurfaceMap(kind, size=1024) {
+  const c = cv(size,size), g = c.getContext('2d');
+  const palettes = {
+    paint: ['#101923','#1a2634','#263648','#0a111a'],
+    rubber: ['#101214','#1b1e20','#25292b','#090b0c'],
+    glass: ['#172a3a','#29465b','#49657a','#0d1b28'],
+    metal: ['#58616b','#89939d','#c2cbd2','#343d47']
+  };
+  const pal=palettes[kind]||palettes.paint;
+  g.fillStyle=pal[0]; g.fillRect(0,0,size,size);
+  for(let i=0;i<52000;i++){
+    const x=Math.random()*size,y=Math.random()*size;
+    g.globalAlpha=.025+Math.random()*.14;
+    g.fillStyle=pal[(Math.random()*pal.length)|0];
+    const w=kind==='rubber'?1+Math.random()*5:.5+Math.random()*2.2;
+    const h=kind==='rubber'?1+Math.random()*2:.5+Math.random()*1.5;
+    g.fillRect(x,y,w,h);
+  }
+  g.globalAlpha=1;
+  if(kind==='paint'){
+    for(let i=0;i<260;i++){
+      const x=Math.random()*size,y=Math.random()*size;
+      g.strokeStyle=`rgba(210,230,248,${.025+Math.random()*.08})`;
+      g.lineWidth=.4+Math.random()*.8; g.beginPath();
+      g.moveTo(x,y);g.lineTo(x+3+Math.random()*18,y-1+Math.random()*2);g.stroke();
+    }
+  } else if(kind==='rubber'){
+    for(let y=0;y<size;y+=9){
+      g.strokeStyle='rgba(0,0,0,.13)';g.lineWidth=2;
+      g.beginPath();g.moveTo(0,y);g.lineTo(size,y+Math.sin(y*.03)*3);g.stroke();
+    }
+  } else if(kind==='metal'){
+    for(let y=0;y<size;y+=3){
+      g.fillStyle=`rgba(255,255,255,${.015+Math.random()*.035})`;g.fillRect(0,y,size,1);
+    }
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.anisotropy=16;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const paintMap=makeSurfaceMap('paint'), rubberMap=makeSurfaceMap('rubber'),
+      glassMap=makeSurfaceMap('glass'), metalMap=makeSurfaceMap('metal');
+
 const sm = (c, ro = .75, me = 0.08) => new THREE.MeshStandardMaterial({
   color: c, roughness: ro, metalness: me, fog: false, envMap, envMapIntensity: .6
 });
@@ -549,9 +610,8 @@ function bar(p, q, R, m, par = car) {
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   return o;
 }
-const plast = sm(0x10151d, .72, .12), leather = sm(0x171b22, .34, .16), paint = sm(0x101b2a, .19, .78);
-paint.clearcoat = .92; paint.clearcoatRoughness = .16;
-const alloy = sm(0xaabbd0, .22, .9), soft = sm(0x252c36, .48, .16);
+const plast = sm(0x0c0e12, .85, .05), leather = sm(0x111317, .42, .12), paint = sm(0x0d0f14, .22, .62);
+const alloy = sm(0x8e99a8, .3, .85), soft = sm(0x22252b, .58, .1);
 
 add(box(1.78, .26, .34), plast, -.35, -.46, -.85);
 add(box(1.78, .44, .14), plast, -.35, -.70, -.82);
@@ -647,6 +707,70 @@ makeBeam(-0.92, -0.58, -2.05, 0.04, 0.045, 38);
 makeBeam(0.22, -0.58, -2.05, -0.04, 0.045, 38);
 cam.add(beamGroup);
 
+
+// Exterior Mark II-inspired sedan model for the new chase camera.
+const exterior = new THREE.Group(); sc.add(exterior);
+const bodyPaint = new THREE.MeshPhysicalMaterial({
+  color:0x172b42, map:paintMap, roughness:.24, metalness:.72,
+  clearcoat:1, clearcoatRoughness:.12, envMap, envMapIntensity:1.15
+});
+const bodyDark = new THREE.MeshStandardMaterial({color:0x11161d,roughness:.48,metalness:.35});
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color:0x7895aa,map:glassMap,roughness:.12,metalness:.28,
+  transmission:.12,transparent:true,opacity:.72,clearcoat:1
+});
+const rubberMat = new THREE.MeshStandardMaterial({color:0x17191b,map:rubberMap,roughness:.94});
+const rimMat = new THREE.MeshStandardMaterial({color:0xaeb9c4,map:metalMap,roughness:.22,metalness:.92});
+const lampMat = new THREE.MeshStandardMaterial({color:0xf4edcf,emissive:0xffe6b2,emissiveIntensity:2.1,roughness:.18});
+const tailMat = new THREE.MeshStandardMaterial({color:0x9d1c16,emissive:0x7d0906,emissiveIntensity:1.2});
+function exMesh(geo,matr,x,y,z,par=exterior){const m=new THREE.Mesh(geo,matr);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;par.add(m);return m;}
+const bodyShape = new THREE.Shape();
+bodyShape.moveTo(-.91,-2.25);bodyShape.lineTo(.91,-2.25);bodyShape.lineTo(1.02,-1.62);
+bodyShape.lineTo(.98,1.72);bodyShape.lineTo(.82,2.18);bodyShape.lineTo(-.82,2.18);
+bodyShape.lineTo(-.98,1.72);bodyShape.lineTo(-1.02,-1.62);bodyShape.closePath();
+const bodyGeo=new THREE.ExtrudeGeometry(bodyShape,{depth:.62,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.12,bevelThickness:.10});
+bodyGeo.rotateX(Math.PI/2);bodyGeo.translate(0,.60,0);
+exMesh(bodyGeo,bodyPaint,0,0,0);
+exMesh(new THREE.BoxGeometry(1.94,.18,.20),bodyDark,0,.42,-2.28);
+exMesh(new THREE.BoxGeometry(1.94,.18,.20),bodyDark,0,.42,2.24);
+exMesh(new THREE.BoxGeometry(1.76,.08,.28),bodyPaint,0,.82,-1.48);
+exMesh(new THREE.BoxGeometry(1.72,.10,.26),bodyPaint,0,.83,1.50);
+// Roof and cabin glass.
+exMesh(new THREE.BoxGeometry(1.52,.13,1.70),bodyPaint,0,1.47,-.02);
+const windshield=exMesh(new THREE.BoxGeometry(1.43,.055,.92),glassMat,0,1.12,-.91);windshield.rotation.x=-.48;
+const rearGlass=exMesh(new THREE.BoxGeometry(1.42,.05,.78),glassMat,0,1.12,.91);rearGlass.rotation.x=.52;
+for(const side of [-1,1]){
+  const sideGlass=exMesh(new THREE.BoxGeometry(.035,.48,1.38),glassMat,side*.77,1.17,0);
+  sideGlass.rotation.z=side*-.05;
+  exMesh(new THREE.BoxGeometry(.055,.54,.08),bodyPaint,side*.79,1.15,-.76);
+  exMesh(new THREE.BoxGeometry(.055,.54,.08),bodyPaint,side*.79,1.15,.76);
+  // mirrors
+  exMesh(new THREE.BoxGeometry(.20,.12,.25),bodyPaint,side*1.03,1.05,-.78);
+  // door handles
+  for(const z of [-.38,.55]) exMesh(new THREE.BoxGeometry(.025,.035,.16),rimMat,side*.995,.82,z);
+}
+// Grille, lamps, lower intake and tail lights.
+exMesh(new THREE.BoxGeometry(1.02,.22,.035),bodyDark,0,.57,-2.405);
+exMesh(new THREE.BoxGeometry(.78,.075,.025),rimMat,0,.58,-2.43);
+for(const side of [-1,1]){
+  exMesh(new THREE.BoxGeometry(.38,.17,.055),lampMat,side*.67,.69,-2.39);
+  exMesh(new THREE.BoxGeometry(.36,.16,.06),tailMat,side*.67,.70,2.34);
+  exMesh(new THREE.BoxGeometry(.12,.06,.025),bodyDark,side*.45,.45,-2.40);
+}
+// Wheels with separate sidewalls and machined multi-spoke rims.
+const wheelGroups=[];
+for(const side of [-1,1]) for(const z of [-1.48,1.48]){
+  const wg=new THREE.Group();wg.position.set(side*1.00,.43,z);exterior.add(wg);wheelGroups.push(wg);
+  const tire=exMesh(new THREE.CylinderGeometry(.39,.39,.24,40,1),rubberMat,0,0,0,wg);tire.rotation.z=Math.PI/2;
+  const rim=exMesh(new THREE.CylinderGeometry(.255,.255,.255,32,1),rimMat,0,0,0,wg);rim.rotation.z=Math.PI/2;
+  for(let a=0;a<10;a++){
+    const spoke=exMesh(new THREE.BoxGeometry(.025,.40,.045),rimMat,0,0,0,wg);
+    spoke.rotation.x=a*Math.PI/5;
+  }
+  const hub=exMesh(new THREE.CylinderGeometry(.085,.085,.27,20),bodyDark,0,0,0,wg);hub.rotation.z=Math.PI/2;
+}
+let chaseView=false;
+
 // Состояние физики и сугробов
 let x, z, hd, vx, vy, r, steer = 0, gear = 1, rpm = 900, score = 0, combo = 0, comboT = 0, lap = 0, lapT = 0, bestLap = 0, prog = 0, near = 0, drift = 0, spin = 0, shiftT = 0, paused = true, shake = 0;
 let turboBar = 0, tireHeat = 0.25, prevVx = 0, prevVy = 0, bodyPitch = 0, bodyRoll = 0, gasSmooth = 0, brkSmooth = 0, bankDepth = 0;
@@ -670,9 +794,11 @@ function reset(i) {
   bodyPitch = bodyRoll = gasSmooth = brkSmooth = bankDepth = 0;
 }
 reset(0);
+exterior.position.set(x,0,z); exterior.rotation.y=hd;
 
 // Ввод
 const key = {}, btn = { L: 0, R: 0, G: 0, B: 0, H: 0 };
+addEventListener('keydown', e => { if(e.code==='KeyV' && !e.repeat) chaseView=!chaseView; });
 let slide = 0, tilt = 0;
 for (const id of ['L', 'R', 'G', 'B', 'H']) {
   const e = $(id), set = v => { btn[id] = v; e.classList.toggle('on', !!v); };
@@ -799,8 +925,6 @@ $('go').onclick = () => {
 $('mb').onclick = () => menu(true);
 
 // Физика с вязким сугробом
-const speedYawDamping = (a, b) => clamp(Math.hypot(a, b) / 42, 0, 1);
-
 function step(dt) {
   const gasRaw = key.KeyW || key.ArrowUp || btn.G ? 1 : 0;
   const brkRaw = key.KeyS || key.ArrowDown || btn.B ? 1 : 0;
@@ -838,9 +962,6 @@ function step(dt) {
   const wtLong = clamp((MASS * axLong * CG_H) / (WHEELBASE * 2), -MASS * 9.81 * .22, MASS * 9.81 * .22);
   const fzFront = clamp(MASS * 9.81 * (B_LEN / WHEELBASE) - wtLong, MASS * 9.81 * .24, MASS * 9.81 * .76);
   const fzRear  = clamp(MASS * 9.81 * (A_LEN / WHEELBASE) + wtLong, MASS * 9.81 * .24, MASS * 9.81 * .76);
-  // Dynamic lateral load transfer: outside tires gain load, inside tires unload.
-  const lateralTransfer = clamp(Math.abs(ayLat) / 9.81 * .16, 0, .22);
-  const axleLoadPenalty = 1 - lateralTransfer * .22;
 
   const ratios = [3.25, 1.96, 1.31, 1.0, 0.75];
   const ratio = ratios[gear - 1];
@@ -884,10 +1005,10 @@ function step(dt) {
   const ar = Math.atan2(vy - B_LEN * r, u);
 
   const lowSpeedGrip = clamp(Math.hypot(vx, vy) / 3.1, 0, 1);
-  const cornerStiffF = clamp((1.16 - Math.abs(ayLat) * 0.014 - bankDepth * 0.35) * axleLoadPenalty, 0.38, 1.18);
-  let yf = -mu * fzFront * cornerStiffF * Math.tanh(8.6 * af) * lowSpeedGrip;
-  const rearGripFactor = hb ? 0.27 : clamp(1.0 - 0.46 * spin - bankDepth * 0.32 - Math.max(0, tireHeat - 0.8) * 0.24, 0.18, 1.0);
-  let yr = -mu * fzRear * rearGripFactor * axleLoadPenalty * Math.tanh(6.4 * ar) * lowSpeedGrip;
+  const cornerStiffF = clamp(1.12 - Math.abs(ayLat) * 0.012 - bankDepth * 0.35, 0.42, 1.18);
+  let yf = -mu * fzFront * cornerStiffF * Math.tanh(7.8 * af) * lowSpeedGrip;
+  const rearGripFactor = hb ? 0.34 : clamp(1.0 - 0.42 * spin - bankDepth * 0.32 - Math.max(0, tireHeat - 0.8) * 0.2, 0.2, 1.0);
+  let yr = -mu * fzRear * rearGripFactor * Math.tanh(5.9 * ar) * lowSpeedGrip;
   const frontForceScale = Math.min(1, mu * fzFront / Math.max(1, Math.hypot(FxFront, yf)));
   const rearForceScale = Math.min(1, mu * fzRear * rearGripFactor / Math.max(1, Math.hypot(FxRear, yr)));
   FxFront *= frontForceScale; yf *= frontForceScale;
@@ -901,7 +1022,7 @@ function step(dt) {
   vx += (Fx / MASS + r * vy) * dt;
   vy += (Fy / MASS - r * ovx - vy * bankDepth * 4.2) * dt;
   r += (A_LEN * frontLateral - B_LEN * yr) / IZ * dt;
-  r *= Math.max(0, 1 - (.18 + bankDepth * 2.8 + speedYawDamping(vx, vy) * .10) * dt);
+  r *= Math.max(0, 1 - (.12 + bankDepth * 2.4) * dt);
   if (!gasRaw && !brkRaw && Math.hypot(vx, vy) < .5) { vx *= .9; vy *= .9; r *= .9; }
 
   hd += r * dt;
@@ -1009,9 +1130,7 @@ function size() {
   beamMat.uniforms.uOpacity.value = preset.beamOpacity;
   beamGroup.scale.z = preset.beamLength / 38;
   sg.setDrawRange(0, preset.snowNearCount);
-  const pixelBudget = preset.maxPx || 3686400;
-  const targetDpr = Math.min(devicePixelRatio || 1, preset.dpr);
-  ren.setPixelRatio(Math.min(targetDpr, Math.sqrt(pixelBudget / (VW * VH))));
+  ren.setPixelRatio(Math.min(devicePixelRatio, preset.dpr, preset.maxPx ? Math.sqrt(preset.maxPx / (VW * VH)) : 99));
   ren.setSize(VW, VH, false);
   cam.aspect = VW / VH; cam.fov = opt.fov; cam.updateProjectionMatrix();
   snowMat.uniforms.uViewportHeight.value = VH * ren.getPixelRatio();
@@ -1184,9 +1303,22 @@ function loop(t) {
   const j = Math.sin(t * 0.07) * shake
     + Math.sin(t * 0.013) * bankDepth * 0.03
     + Math.sin(t * (0.025 + speed * 0.001)) * speed * 0.00015;
-  cam.position.set(x - c * .35, 1.3 + j + bodyPitch * 0.45 - bankDepth * 0.09, z + s * .35);
-  cam.lookAt(x + s * 12 - c * .35, .75 + j + bodyPitch * 6.5, z + c * 12 + s * .35);
-  cam.rotateZ(clamp(-r * vx * .0022 + bodyRoll * 0.55, -.08, .08));
+  exterior.position.set(x,0,z);
+  exterior.rotation.y=hd;
+  exterior.rotation.z=bodyRoll*.55;
+  exterior.rotation.x=bodyPitch*.45;
+  for(let wi=0;wi<wheelGroups.length;wi++){
+    wheelGroups[wi].rotation.x += speed * dt * 1.8;
+    if(wi<2) wheelGroups[wi].rotation.y=steer*.28;
+  }
+  if(chaseView){
+    cam.position.set(x-s*7.2,3.0+j,z-c*7.2);
+    cam.lookAt(x+s*1.2, .75+j, z+c*1.2);
+  } else {
+    cam.position.set(x - c * .35, 1.3 + j + bodyPitch * 0.45 - bankDepth * 0.09, z + s * .35);
+    cam.lookAt(x + s * 12 - c * .35, .75 + j + bodyPitch * 6.5, z + c * 12 + s * .35);
+    cam.rotateZ(clamp(-r * vx * .0022 + bodyRoll * 0.55, -.08, .08));
+  }
 
   skyDome.position.set(x, 0, z);
   horizonGroup.position.set(x, 0, z);
