@@ -1,0 +1,17 @@
+MARK 2 — NIGHT MEET / WET PARKING LOT EDITION
+
+Visual concept changed from snowy forest road to a night parking-lot drift meet:
+- Wet dark asphalt with procedural multi-scale aggregate, cracks, rubber marks and puddles.
+- Reflective puddle surfaces, painted parking bays and lane markings.
+- Industrial warehouse perimeter, glowing windows and rows of warm/cool parking lamps.
+- Eleven parked vehicles with varied body colours and sedan/wagon-like silhouettes.
+- Fine rain particles and a red rear-light glow around the player's car.
+- Elevated chase camera enabled by default to match the supplied top-down rear reference.
+- Original steering, drivetrain, drift physics, scoring and touch controls are retained.
+
+Technical notes:
+- This build uses procedural textures and procedural Three.js vehicle props, not scanned vehicle assets.
+- The player car is the existing Mark II-inspired procedural model.
+- The world is designed for the existing track coordinates; if a vehicle appears too close to the route,
+  move its coordinates in the `parked` array in index.html.
+- The old winter environment is hidden, not deleted, so the original scene code remains available.
